@@ -117,6 +117,26 @@ test("live page shows the room of its address and keeps the chosen one in it", a
   await expect(page.locator("#stream .btn[data-room='Room A']")).toHaveAttribute("aria-pressed", "true");
 });
 
+test("live page without a room shows the first room, even if another's name is a number", async ({ page }) => {
+  await track(page);
+
+  // Room <B> renamed to "1": JavaScript lists such keys first
+  await page.route("**/assets/js/data.json", async (route) => {
+    const data = await (await route.fetch()).json();
+    const { "Room <B>": room, ...rooms } = data.rooms;
+    const { "Room <B>": talks, ...otherTalks } = data.talks;
+    data.rooms = { ...rooms, 1: { ...room, name: "1" } };
+    data.talks = { ...otherTalks, 1: talks };
+    await route.fulfill({ json: data });
+  });
+
+  await page.goto("live/");
+  await ready(page);
+  await page.evaluate(() => window.conference.live.setTime("09:32", 0));
+
+  await expect(page.locator("#stream .btn[data-room='Room A']")).toHaveAttribute("aria-pressed", "true");
+});
+
 test("live page shows the rooms beside the stream and the next talk below it on large screens", async ({ page }) => {
   await track(page);
   await page.setViewportSize({ width: 1280, height: 800 });

@@ -41,21 +41,24 @@ export function createStreamModule(clock, live, conferenceConfig) {
     return dataPromise;
   };
 
+  // Rooms in the site's order, by id: JavaScript lists keys like "1" first
+  const getRooms = () => Object.values(data.rooms || {}).sort((a, b) => a.id - b.id);
+
   // Room by name (also ignoring case, e.g. ?room=room+a from a typed
   // address), falling back to the first room with a stream
   const getRoom = (roomName) => {
-    const rooms = data.rooms || {};
+    const rooms = getRooms();
     const name = String(roomName ?? "").toLowerCase();
     return (
-      rooms[roomName] ||
-      Object.values(rooms).find((room) => room.name.toLowerCase() === name) ||
-      Object.values(rooms)[0] ||
+      rooms.find((room) => room.name === roomName) ||
+      rooms.find((room) => room.name.toLowerCase() === name) ||
+      rooms[0] ||
       null
     );
   };
 
   // Room by its id (value of the select's options)
-  const getRoomById = (id) => Object.values(data.rooms || {}).find((room) => String(room.id) === id) || null;
+  const getRoomById = (id) => getRooms().find((room) => String(room.id) === id) || null;
 
   // Talks of a room, ending later if they have live links (e.g. Q&A)
   const getTalks = (roomName) =>
