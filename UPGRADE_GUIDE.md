@@ -25,7 +25,7 @@ With `show_errors`, the theme now also reports leftovers of v3: icons that are n
 
 ### Room Order
 
-Rooms without `order` are listed as they first appear in the program instead of alphabetically. Rooms with `order` are sorted by it without `sort_by: order` in `_config.yml`.
+Rooms without `order` are listed as they first appear in the program instead of alphabetically. Rooms with `order` are sorted by it without `sort_by: order` in `_config.yml`, also in the program's columns.
 
 **Action:**
 - None, unless you relied on the alphabetical order: then set `order`.

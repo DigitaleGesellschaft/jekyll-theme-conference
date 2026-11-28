@@ -923,7 +923,7 @@ Each room consists of
 - the room's `name` (must correspond to one of the room identifiers), and
 - a list of talks (`talks`) which also can be empty `[]`.
 
-The order of the rooms in the list defines the order of the rooms as shown in the schedule on the program page. Elsewhere (e.g. live streams or the room links on the location page), rooms follow their first appearance in the program, unless they set `order` (see [_Rooms_](#rooms)).
+Rooms with `order` come first, sorted by it (see [_Rooms_](#rooms)). The others follow: on the program page in the order of the day's list, elsewhere (e.g. live streams or the room links on the location page) as they first appear in the program.
 
 Each talk consists of
 
@@ -1016,7 +1016,7 @@ Each room is represented by a file in the `_rooms/` directory. It must begin wit
 
 - the room's `name`
 - optionally, `hide: true` if the room's page should not be linked to,
-- optionally, its position (`order`, a number) where rooms are listed outside the program, otherwise rooms follow their first appearance in the program, and
+- optionally, its position (`order`, a number) wherever rooms are listed, including the program; rooms without it follow those with it, as they appear in the program, and
 - optionally under the `live` property, a URL pointing to a live stream for the given room during the conference (see the section [_Configuration_](#configuration) > [_Live Indications & Streaming_](#live-indications--streaming) above), either:
   - as an `absolute_url`, or
   - a `relative_url`.

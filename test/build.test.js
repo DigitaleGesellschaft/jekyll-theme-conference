@@ -520,6 +520,14 @@ describe("Room order", () => {
 
     assert.deepEqual([...new Set(rooms)], ["room_a", "room_b", "room_c"]);
   });
+
+  test("program columns follow the rooms' order, not the day's", () => {
+    // Saturday lists Room C before Room A
+    const days = read("program/index.html").split('role="tabpanel"').slice(1);
+    const columns = days.map((day) => [...day.split("</thead>")[0].matchAll(/class="room-name[^"]*"[^>]*>([^<]*)</g)].map(([, name]) => name.trim()));
+
+    assert.deepEqual(columns, [["Room A", "Room &lt;B&gt;", "Room C"], ["Room A", "Room C"]]);
+  });
 });
 
 describe("App's tab bar with Live but without name_inactive", () => {

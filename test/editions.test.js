@@ -95,9 +95,16 @@ describe("editions", () => {
   });
 
   test("rooms follow their order, else the program", () => {
+    // 2025: Studio has an order but no talks, the others none
     const rooms = (id) => hrefs(read(sites.main, `${id}/location/index.html`)).filter((href) => href.includes("/rooms/"));
 
-    assert.deepEqual([...new Set(rooms("2025"))], [`${BASEURL}/2025/rooms/main_hall/`, `${BASEURL}/2025/rooms/annex/`]);
+    assert.deepEqual([...new Set(rooms("2025"))], ["studio", "main_hall", "annex"].map((room) => `${BASEURL}/2025/rooms/${room}/`));
+  });
+
+  test("program columns without order follow the day", () => {
+    const columns = hrefs(read(sites.main, "2025/program/index.html").split("</thead>")[0]).filter((href) => href.includes("/rooms/"));
+
+    assert.deepEqual(columns, ["main_hall", "annex"].map((room) => `${BASEURL}/2025/rooms/${room}/`));
   });
 
   test("a hidden location page is a stand-in that is not indexed", () => {

@@ -41,13 +41,14 @@
       <div class="tab-pane {%- if forloop.index == 1 %} active{% endif %}" id="{{ day_hash }}" role="tabpanel" aria-labelledby="tab-{{ day_hash }}">
     {%- endif %}
 
+    {%- include get_day_rooms.html %}
     <div class="program-table-container w-100 overflow-x-scroll">
       <table class="table program-table w-auto mx-auto align-top mb-0" aria-label="{{ site.data.lang[site.conference.lang].program.schedule | default: 'Conference schedule' }}{% if nbr_days > 1 %} - {{ day_name | escape }}{% endif %}">
         <thead>
           <tr>
             <th scope="col" class="program-time text-center" aria-label="{{ site.data.lang[site.conference.lang].program.time | default: 'Time' }}">#</th>
             {%- assign nbr_rooms = d.rooms | size -%}
-            {%- for r in d.rooms -%}
+            {%- for r in day_rooms -%}
               {%- assign room = edition_rooms | where: 'name', r.name | first %}
               <th scope="col" class="program-talk text-center" id="room-{{ day_hash }}-{{ forloop.index }}">
                 {%- comment -%} Shown and operated by _js/modules/program.js, a visual aid only {%- endcomment -%}
@@ -164,7 +165,7 @@
                 </th>
               {%- endif %}
 
-              {%- for r in d.rooms -%}
+              {%- for r in day_rooms -%}
                 {%- assign room = edition_rooms | where: 'name', r.name | first -%}
 
                 {%- assign active_talk = false -%}

@@ -1,0 +1,23 @@
+{%- comment -%}
+  Rooms of day `d` (its program entries, with their talks): those with
+  `order` as in `edition_rooms` (see get_edition.html), then the others as
+  the day lists them. Sets day_rooms.
+{%- endcomment -%}
+{%- assign day_rooms = "" | split: "" -%}
+{%- for day_room in edition_rooms -%}
+  {%- if day_room.order == nil -%}
+    {%- break -%}
+  {%- endif -%}
+  {%- assign day_entry = d.rooms | where: "name", day_room.name | first -%}
+  {%- if day_entry -%}
+    {%- assign day_rooms = day_rooms | push: day_entry -%}
+  {%- endif -%}
+{%- endfor -%}
+
+{%- comment -%} Rooms without `order` (or without a room page) {%- endcomment -%}
+{%- for day_entry in d.rooms -%}
+  {%- assign day_room = edition_rooms | where: "name", day_entry.name | first -%}
+  {%- if day_room.order == nil -%}
+    {%- assign day_rooms = day_rooms | push: day_entry -%}
+  {%- endif -%}
+{%- endfor -%}

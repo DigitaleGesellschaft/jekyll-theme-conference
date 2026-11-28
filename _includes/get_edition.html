@@ -9,7 +9,8 @@
   - edition_base: URL prefix of the edition's pages, e.g. "/2025" (or "")
   - edition_documents: folder of linked files, e.g. "/2025/documents"
   - edition_talks, edition_speakers, edition_program
-  - edition_rooms: by `order`, else as they first appear in the program
+  - edition_rooms: by `order`, rooms without it after them as they first
+    appear in the program
   - edition_title, edition_description and per sub-setting (e.g.
     `navigation.logo`): edition_link_preview, edition_schema_org,
     edition_nav_logo, edition_nav_links, edition_nav_breakpoint,
@@ -49,24 +50,33 @@
 {%- assign edition_documents = edition_base | append: "/documents" -%}
 
 {%- comment -%}
-  Rooms by `order`, else as they first appear in the program (e.g. the
-  program's room columns), followed by rooms not in it
+  Rooms as they first appear in the program (e.g. the program's room
+  columns), followed by rooms not in it
 {%- endcomment -%}
-{%- assign rooms_with_order = edition_rooms | where_exp: "r", "r.order != nil" -%}
-{%- if rooms_with_order.size > 0 -%}
-  {%- assign edition_rooms = edition_rooms | sort: "order", "last" -%}
-{%- else -%}
-  {%- assign rooms_by_program = "" | split: "" -%}
-  {%- for d in edition_program.days -%}
-    {%- for r in d.rooms -%}
-      {%- assign room = edition_rooms | where: "name", r.name | first -%}
-      {%- if room -%}
-        {%- assign rooms_by_program = rooms_by_program | push: room -%}
-      {%- endif -%}
-    {%- endfor -%}
+{%- assign rooms_by_program = "" | split: "" -%}
+{%- for d in edition_program.days -%}
+  {%- for r in d.rooms -%}
+    {%- assign room = edition_rooms | where: "name", r.name | first -%}
+    {%- if room -%}
+      {%- assign rooms_by_program = rooms_by_program | push: room -%}
+    {%- endif -%}
   {%- endfor -%}
-  {%- assign edition_rooms = rooms_by_program | concat: edition_rooms | uniq -%}
-{%- endif -%}
+{%- endfor -%}
+{%- assign rooms_by_program = rooms_by_program | concat: edition_rooms | uniq -%}
+
+{%- comment -%}
+  Then by `order`, rooms without it last, e.g. [C (no order), A (2), B (1)]
+  -> [B, A, C]. Picked per order with `where`, which keeps the program's
+  order among equal orders (`sort` is not stable)
+{%- endcomment -%}
+{%- assign room_orders = rooms_by_program | map: "order" | compact | uniq | sort -%}
+{%- assign edition_rooms = "" | split: "" -%}
+{%- for o in room_orders -%}
+  {%- assign rooms_of_order = rooms_by_program | where: "order", o -%}
+  {%- assign edition_rooms = edition_rooms | concat: rooms_of_order -%}
+{%- endfor -%}
+{%- assign rooms_without_order = rooms_by_program | where_exp: "r", "r.order == nil" -%}
+{%- assign edition_rooms = edition_rooms | concat: rooms_without_order -%}
 
 {%- assign edition_title = edition_config.title | default: site.title -%}
 {%- assign edition_description = edition_config.description | default: site.description -%}
