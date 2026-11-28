@@ -66,17 +66,33 @@
 
 {%- comment -%}
   Then by `order`, rooms without it last, e.g. [C (no order), A (2), B (1)]
-  -> [B, A, C]. Picked per order with `where`, which keeps the program's
-  order among equal orders (`sort` is not stable)
+  -> [B, A, C]. Picked per order, which keeps the program's order among
+  equal orders (`sort` is not stable). As numbers: a string (e.g. "2")
+  would fail `sort` (see checks.html)
 {%- endcomment -%}
-{%- assign room_orders = rooms_by_program | map: "order" | compact | uniq | sort -%}
+{%- assign room_orders = "" | split: "" -%}
+{%- for r in rooms_by_program -%}
+  {%- unless r.order == nil -%}
+    {%- assign room_order = r.order | plus: 0 -%}
+    {%- assign room_orders = room_orders | push: room_order -%}
+  {%- endunless -%}
+{%- endfor -%}
+{%- assign room_orders = room_orders | uniq | sort -%}
+
 {%- assign edition_rooms = "" | split: "" -%}
 {%- for o in room_orders -%}
-  {%- assign rooms_of_order = rooms_by_program | where: "order", o -%}
-  {%- assign edition_rooms = edition_rooms | concat: rooms_of_order -%}
+  {%- for r in rooms_by_program -%}
+    {%- if r.order == nil -%}
+      {%- continue -%}
+    {%- endif -%}
+    {%- assign room_order = r.order | plus: 0 -%}
+    {%- if room_order == o -%}
+      {%- assign edition_rooms = edition_rooms | push: r -%}
+    {%- endif -%}
+  {%- endfor -%}
 {%- endfor -%}
 {%- assign rooms_without_order = rooms_by_program | where_exp: "r", "r.order == nil" -%}
-{%- assign edition_rooms = edition_rooms | concat: rooms_without_order -%}
+{%- assign edition_rooms = edition_rooms | concat: rooms_without_order | uniq -%}
 
 {%- assign edition_title = edition_config.title | default: site.title -%}
 {%- assign edition_description = edition_config.description | default: site.description -%}

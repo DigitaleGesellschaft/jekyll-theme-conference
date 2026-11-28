@@ -35,6 +35,7 @@ before(() => {
   sites.missing = buildSite("_config.missing-edition.yml", EDITIONS_DIR);
   sites.hiddenLocation = buildSite("_config.hidden-location.yml", EDITIONS_DIR);
   sites.outdated = buildSite("_config.outdated.yml", EDITIONS_DIR);
+  sites.checks = buildSite("_config.checks.yml", EDITIONS_DIR);
 });
 
 describe("editions", () => {
@@ -282,5 +283,23 @@ describe("editions", () => {
     assert.match(read(sites.missing, "2026/index.html"), /Some talks, speakers or rooms lie in the folder of another edition, e.g. <code[^>]*>_talks\/2025\//);
     assert.match(read(sites.missing, "2025/index.html"), /This page lies in the folder of the edition <code[^>]*>2025<\/code>/);
     assert.doesNotMatch(read(sites.main, "2025/index.html"), /folder of (another|the) edition/);
+  });
+
+  test("warns about rooms and talks of the schedule without an entry", () => {
+    const html = read(sites.checks, "2025/index.html");
+
+    assert.match(html, /The room <em>Anex<\/em> in your schedule <code[^>]*>_data\/programs\/2025.yml<\/code> has no entry/);
+    assert.match(html, /The talk <em>Keynote 2024<\/em> in your schedule <code[^>]*>_data\/programs\/2025.yml<\/code> has no entry/);
+    assert.doesNotMatch(html, /<em>Main Hall<\/em> in your schedule/);
+    assert.doesNotMatch(read(sites.main, "2025/index.html"), /in your schedule/);
+  });
+
+  test("warns about an order that is not a number, still listing the room", () => {
+    const html = read(sites.checks, "2025/index.html");
+    const rooms = hrefs(read(sites.checks, "2025/location/index.html")).filter((href) => href.includes("/rooms/"));
+
+    assert.match(html, /The <code[^>]*>order<\/code> of the room <em>Annex<\/em> should be a number/);
+    assert.doesNotMatch(html, /of the room <em>Studio<\/em>/);
+    assert.deepEqual([...new Set(rooms)], ["studio", "annex", "main_hall"].map((room) => `${BASEURL}/2025/rooms/${room}/`));
   });
 });

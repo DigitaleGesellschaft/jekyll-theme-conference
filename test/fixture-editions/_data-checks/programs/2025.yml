@@ -1,0 +1,12 @@
+# Typos: the room Anex and the talk Keynote 2024 do not exist
+days:
+  - name: Friday
+    date: "2025-02-21"
+    rooms:
+      - name: Main Hall
+        talks:
+          - name: Keynote 2024
+            time_start: "10:00"
+            time_end: "11:00"
+      - name: Anex
+        talks: []

@@ -155,8 +155,43 @@ For more details, refer to the [Tracks & Tags](https://github.com/DigitaleGesell
       {%- assign error_msg = "The room with the `name` _" | append: room.name | append: "_ occurs more than once but should be unique."  -%}
       {%- assign errors = errors | push: error_msg -%}
     {%- endif -%}
+
+    {%- comment -%} A number, e.g. `order: 2`, not `order: "2"` (JSON: a string is quoted) {%- endcomment -%}
+    {%- assign room_order_json = room.order | jsonify -%}
+    {%- if room_order_json contains '"' -%}
+      {%- assign error_msg = "The `order` of the room _" | append: room.name | append: "_ should be a number, e.g. `order: 2` instead of `order: \"2\"`." -%}
+      {%- assign errors = errors | push: error_msg -%}
+    {%- endif -%}
   {%- endfor -%}
 {%- endif -%}
+
+{%- comment -%} Rooms and talks of the schedule (e.g. misspelled) without an entry in their collection {%- endcomment -%}
+{%- assign unknown_rooms = "" | split: "" -%}
+{%- assign unknown_talks = "" | split: "" -%}
+{%- for program_day in edition_program.days -%}
+  {%- for program_room in program_day.rooms -%}
+    {%- assign known_room = edition_rooms | where: "name", program_room.name | first -%}
+    {%- unless known_room -%}
+      {%- assign unknown_rooms = unknown_rooms | push: program_room.name -%}
+    {%- endunless -%}
+    {%- for program_talk in program_room.talks -%}
+      {%- assign known_talk = edition_talks | where: "name", program_talk.name | first -%}
+      {%- unless known_talk -%}
+        {%- assign unknown_talks = unknown_talks | push: program_talk.name -%}
+      {%- endunless -%}
+    {%- endfor -%}
+  {%- endfor -%}
+{%- endfor -%}
+{%- assign unknown_rooms = unknown_rooms | uniq -%}
+{%- for unknown_name in unknown_rooms -%}
+  {%- assign error_msg = "The room _" | append: unknown_name | append: "_ in your schedule `" | append: program_file | append: "` has no entry in the `rooms` collection. Check its `name` in both." -%}
+  {%- assign errors = errors | push: error_msg -%}
+{%- endfor -%}
+{%- assign unknown_talks = unknown_talks | uniq -%}
+{%- for unknown_name in unknown_talks -%}
+  {%- assign error_msg = "The talk _" | append: unknown_name | append: "_ in your schedule `" | append: program_file | append: "` has no entry in the `talks` collection. Check its `name` in both." -%}
+  {%- assign errors = errors | push: error_msg -%}
+{%- endfor -%}
 
 {%- assign nbr_speakers = edition_speakers | size -%}
 {%- if nbr_speakers == 0 -%}
