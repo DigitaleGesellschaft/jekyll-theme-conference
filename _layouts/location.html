@@ -33,7 +33,14 @@
     </address>
   {% endif %}
 
-  {{ content }}
+  {%- comment -%}
+    The map goes where the content has the marker, else after the content,
+    e.g. directions above the map and a room plan below it
+  {%- endcomment -%}
+  {%- assign map_marker = "<!-- map -->" -%}
+  {%- assign content_parts = content | split: map_marker %}
+
+  {{ content_parts[0] }}
 
   {% if page.map %}
     {%- assign map_lang = site.data.lang[site.conference.lang].location -%}
@@ -53,6 +60,12 @@
           </button>
         </div>
       {%- endunless %}
+    </div>
+  {% endif %}
+
+  {% if content_parts[1] %}
+    <div class="mt-4">
+      {{ content_parts[1] }}
     </div>
   {% endif %}
 

@@ -732,6 +732,16 @@ describe("Markup", () => {
   test("program table has no interactive grid role", () => {
     assert.doesNotMatch(read("program/index.html"), /role="grid"/);
   });
+
+  test("location page places the map at its marker", () => {
+    const html = read("location/index.html");
+    const before = html.indexOf("How to get here.");
+    const map = html.indexOf('<div id="map"');
+    const after = html.indexOf("Room plan.");
+
+    assert.ok(before > -1 && before < map && map < after, "content above the marker before the map, below it after");
+    assert.doesNotMatch(html, /<!-- map -->/);
+  });
 });
 
 describe("Accessibility", () => {

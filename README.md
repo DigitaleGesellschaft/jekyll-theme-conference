@@ -765,6 +765,16 @@ map:
 Welcome to our conference venue!
 ```
 
+The map follows the page's content. To place it within, add the marker `<!-- map -->` on a line of its own: content above it comes before the map, content below it after.
+
+```markdown
+How to get here by train.
+
+<!-- map -->
+
+## Room Plan
+```
+
 The map is based on the [Leaflet](https://leafletjs.com/) JavaScript library. To add markers, text, or shapes, name a script in `map.script`, relative to `assets/js/` (e.g. `script: maps/venue.js` for `assets/js/maps/venue.js`). Once the visitor loaded the map, the theme calls the script's default export with the map object (Leaflet is available as `L`):
 
 ```javascript

@@ -14,3 +14,7 @@ map:
 ---
 
 How to get here.
+
+<!-- map -->
+
+Room plan.
