@@ -617,6 +617,48 @@ describe("Info bar and modal links", () => {
   });
 });
 
+describe("Visibility", () => {
+  const tabBar = (html) => html.match(/<nav class="navbar[^"]*navbar-pwa[\s\S]*?<\/nav>/)[0] + html.match(/id="navbar-pwa-more"[\s\S]*$/)[0];
+  const topBar = (html) => html.match(/<nav class="navbar[^"]*d-pwa-none[\s\S]*?<\/nav>/)[0];
+
+  test("links hidden in the app are no tab nor shortcut, those hidden outside it not in the top bar", () => {
+    const html = read("index.html");
+    const shortcuts = readJson("manifest.json").shortcuts.map(({ name }) => name);
+
+    assert.doesNotMatch(tabBar(html), /<span>Home<\/span>|>\s*Home\s*<\/a>/);
+    assert.ok(!shortcuts.includes("Home"));
+    assert.match(tabBar(html), /href="https:\/\/example\.org\/feedback"/);
+    assert.match(topBar(html), />\s*Home\s*<\/a>/);
+    assert.doesNotMatch(topBar(html), /example\.org\/feedback/);
+  });
+
+  test("buttons and bars carry the class hiding them", () => {
+    const html = read("index.html");
+
+    assert.match(html, /class="btn [^"]*d-pwa-none"\s+href="\/conf\/talks\/"/);
+    assert.match(html, /class="btn [^"]*d-web-none"\s+href="https:\/\/example\.org\/rate"/);
+    assert.match(html, /<div class="alert alert-success [^"]*d-pwa-none"[^>]*>\s*<p class="alert-heading h4">Welcome/);
+  });
+
+  test("bars of the Front Matter show on their page only, bars hidden on the main page elsewhere", () => {
+    const home = read("index.html");
+    const program = read("program/index.html");
+
+    assert.match(home, /Only on the main page/);
+    assert.doesNotMatch(program, /Only on the main page/);
+    assert.doesNotMatch(home, /Not on the main page/);
+    assert.match(program, /<div class="alert alert-secondary [^"]*d-pwa-none d-web-none"[^>]*>\s*<p class="alert-heading h4">Elsewhere/);
+  });
+
+  test("theme checks report the replaced visibility properties", () => {
+    const html = read("outdated/index.html");
+
+    assert.match(html, /<code[^>]*>pwa_hide: true<\/code>/);
+    assert.match(html, /<code[^>]*>main_only<\/code> of info bars and modals is no longer supported/);
+    assert.match(html, /<code[^>]*>pages_only: true<\/code>/);
+  });
+});
+
 describe("Markup", () => {
   test("theme checks report no errors", () => {
     assert.doesNotMatch(read("index.html"), /There was an error when generating the site/);

@@ -411,13 +411,19 @@ h1.room-name,
   display: none;
 }
 
+// Hidden outside the app, e.g. a link with `visibility: {web: false}`.
+// Important as Bootstrap's d-* utilities, which it may share an element with
+:root:not([data-pwa="true"]) .d-web-none {
+  display: none !important;
+}
+
 [data-pwa="true"] {
   // No bounce beyond the page's ends (iOS) or stretch (Android): it would
   // move the sticky tab bar along
   overscroll-behavior-y: none;
 
   .d-pwa-none {
-    display: none;
+    display: none !important;
   }
 
   .d-pwa-block {

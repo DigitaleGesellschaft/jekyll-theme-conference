@@ -37,7 +37,7 @@
   "shortcuts": [
   {%- assign first_shortcut = true -%}
   {%- for link in edition_nav_links -%}
-    {%- unless link.pwa_hide or link.live or link.menu or link.video -%}
+    {%- unless link.visibility.pwa == false or link.live or link.menu or link.video -%}
       {%- include get_link.html %}
       {%- comment -%}
         Only pages of the site: a shortcut needs a URL within the app's scope

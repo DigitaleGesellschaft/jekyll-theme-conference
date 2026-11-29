@@ -71,7 +71,8 @@ conference:
     links:
       - name: Home
         relative_url: /
-        pwa_hide: true
+        visibility:
+          pwa: false
       - name: Program
         icon: calendar4-week
         relative_url: /program/
@@ -92,6 +93,11 @@ conference:
         menu:
           - name: All Times
             relative_url: /variants/alltimes/
+      - name: Feedback
+        icon: chat
+        absolute_url: https://example.org/feedback
+        visibility:
+          web: false
       - live: true
         name_inactive: Offline
 
@@ -111,3 +117,12 @@ conference:
       - title: Notice
         text: Hello from the info bar
         color: info
+      # Hidden everywhere: a second visible bar pushes the live page's rooms
+      # off screen on short tablets (live.spec.js)
+      - title: Elsewhere
+        text: Not on the main page
+        color: secondary
+        visibility:
+          main: false
+          pwa: false
+          web: false

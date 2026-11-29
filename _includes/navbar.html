@@ -11,6 +11,10 @@
     <div class="collapse navbar-collapse order-3 order-md-1" id="navbarSupportedContent">
       <ul class="navbar-nav me-auto">
         {%- for link in edition_nav_links -%}
+          {%- comment -%} Links hidden outside the app (in it, this bar is hidden) {%- endcomment -%}
+          {%- if link.visibility.web == false -%}
+            {%- continue -%}
+          {%- endif -%}
 
           {%- if link.menu -%}
             {%- include get_menu.html -%}

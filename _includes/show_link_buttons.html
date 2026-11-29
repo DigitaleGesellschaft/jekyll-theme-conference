@@ -3,15 +3,19 @@
   links=page.links class="btn btn-outline-primary" id="main" %}. Menus become
   dropdowns with the ids "<id>-dropdown<n>", unique per page. With
   popper="fixed", they may exceed a container clipping its content (e.g. a
-  modal).
+  modal). A link's `visibility` hides it in the app or outside (see
+  get_visibility.html).
 {%- endcomment -%}
 {%- assign btn_default = include.class -%}
 {% for link in include.links %}
+  {%- assign v = link -%}
+  {%- include get_visibility.html -%}
+  {%- assign btn_class = btn_default | append: " " | append: visibility_class | strip -%}
 
   {% if link.menu %}
     {% include get_menu.html %}
     {% unless menu_empty %}
-    <div class="dropdown d-inline">
+    <div class="dropdown d-inline {{ visibility_class }}">
       <a class="{{ btn_default }} dropdown-toggle" href="#" role="button" id="{{ include.id }}-dropdown{{ forloop.index0 }}" data-bs-toggle="dropdown"{% if include.popper %} data-bs-popper-config='{"strategy":"{{ include.popper }}"}'{% endif %} aria-expanded="false"{% if menu_label %} aria-label="{{ menu_label }}"{% endif %}>
         {{ menu_name | escape }}
       </a>
@@ -25,7 +29,7 @@
     {% if edition_live %}
       {%- include get_live_timestamps.html -%}
 
-      <span class="live-show d-none d-print-none" data-start="{{ live_starts }}" data-end="{{ live_ends }}">
+      <span class="live-show d-none d-print-none {{ visibility_class }}" data-start="{{ live_starts }}" data-end="{{ live_ends }}">
         {%- include get_link.html class=btn_default -%}
         {{ link_tag }}
           {%- if link.name -%}
@@ -37,7 +41,7 @@
       </span>
 
       {%- if link.name_inactive -%}
-        <span class="live-hide d-print-inline {{ btn_default }} disabled" aria-disabled="true" data-start="{{ live_starts }}" data-end="{{ live_ends }}">
+        <span class="live-hide d-print-inline {{ btn_class }} disabled" aria-disabled="true" data-start="{{ live_starts }}" data-end="{{ live_ends }}">
           {{ link.name_inactive | escape }}
         </span>
       {%- endif -%}
@@ -45,7 +49,7 @@
     {%- endif -%}
 
   {% else %}
-    {% include get_link.html class=btn_default %}
+    {% include get_link.html class=btn_class %}
     {{ link_tag }}
       {{ link.name | escape }}
     </a>

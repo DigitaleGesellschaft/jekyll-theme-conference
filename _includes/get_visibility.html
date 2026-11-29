@@ -1,0 +1,13 @@
+{%- comment -%}
+  Class hiding `v` (a link, info bar or modal) where its `visibility` says
+  so, e.g. `visibility: {pwa: false}` -> "d-pwa-none" (hidden in the app),
+  `{web: false}` -> "d-web-none" (hidden outside the app), both -> both.
+  Sets visibility_class ("" if shown everywhere).
+{%- endcomment -%}
+{%- assign visibility_class = "" -%}
+{%- if v.visibility.pwa == false -%}
+  {%- assign visibility_class = "d-pwa-none" -%}
+{%- endif -%}
+{%- if v.visibility.web == false -%}
+  {%- assign visibility_class = visibility_class | append: " d-web-none" | strip -%}
+{%- endif -%}

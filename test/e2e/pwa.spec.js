@@ -336,6 +336,23 @@ test.describe("installed app", () => {
   // iOS flag for "added to home screen", read by the theme's standalone detection
   test.beforeEach(({ page }) => page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true })));
 
+  test("app hides what is only for the website, also modals", async ({ page }) => {
+    await page.goto("");
+    await ready(page);
+
+    await expect(page.getByRole("link", { name: "Rate" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Install" })).toBeHidden();
+    await expect(page.locator(".alert", { hasText: "Only on the main page" })).toBeHidden();
+
+    // Landing page with an info modal (_config.info-links.yml), hidden in the app
+    const home = readFileSync(join(`${SITE_DIR}-info-links`, "index.html"), "utf8").replace("modal fade infomodal", "modal fade infomodal d-pwa-none");
+    await page.route((url) => url.pathname === "/conf/", (route) => route.fulfill({ contentType: "text/html", body: home }));
+    await page.reload();
+    await ready(page);
+    await expect(page.locator(".modal.infomodal")).toBeHidden();
+    await expect(page.locator(".modal-backdrop")).toHaveCount(0);
+  });
+
   test("links to other sites open outside the app", async ({ page, context }) => {
     await context.route(EXTERNAL_LINK, (route) => route.fulfill({ body: "" }));
     await page.goto("talks/opening_welcome/");
@@ -473,7 +490,7 @@ test.describe("installed app", () => {
     await expect(tabs).toHaveText(["Program", "Talks", "Live", "More"]);
 
     await page.locator("nav.navbar-pwa").getByRole("button", { name: "More" }).click();
-    await expect(page.getByRole("dialog", { name: "More" }).getByRole("link")).toHaveText(["Speakers", "Location", "Flyer", "All Times"]);
+    await expect(page.getByRole("dialog", { name: "More" }).getByRole("link")).toHaveText(["Speakers", "Location", "Flyer", "Feedback", "All Times"]);
 
     await page.setViewportSize({ width: 390, height: 600 });
     await expect(tabs).toHaveText(["Program", "Talks", "Speakers", "Live", "More"]);
@@ -486,7 +503,7 @@ test.describe("installed app", () => {
     await page.locator("nav.navbar-pwa").getByRole("button", { name: "More" }).click();
     const sheet = page.getByRole("dialog", { name: "More" });
     await expect(sheet).toBeVisible();
-    await expect(sheet.getByRole("link")).toHaveText(["Location", "Flyer", "All Times"]);
+    await expect(sheet.getByRole("link")).toHaveText(["Location", "Flyer", "Feedback", "All Times"]);
 
     await sheet.getByRole("link", { name: "All Times" }).click();
     await expect(page).toHaveURL(/\/conf\/variants\/alltimes\/$/);

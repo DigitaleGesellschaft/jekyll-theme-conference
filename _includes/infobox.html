@@ -14,25 +14,32 @@
 {%- comment -%} Main page of the edition, e.g. /2025/ {%- endcomment -%}
 {%- assign home_url = edition_base | append: "/" -%}
 
-{%- if  edition_info_bars.size > 0 -%}
-  {%- for infobar in edition_info_bars -%}
+{%- comment -%} Bars and modals of the config, then those of the page's Front Matter (only on it) {%- endcomment -%}
+{%- assign no_info = "" | split: "" -%}
+{%- assign page_bars = page.info.bars | default: no_info -%}
+{%- assign page_modals = page.info.modals | default: no_info -%}
+{%- assign info_bars = edition_info_bars | default: no_info | concat: page_bars -%}
+{%- assign info_modals = edition_info_modals | default: no_info | concat: page_modals -%}
 
-    {%- assign show_infobar = false -%}
-    {%- if page.url == home_url and infobar.pages_only != true -%}
-      {%- assign show_infobar = true -%}
-    {%- endif -%}
-    {%- if page.url != home_url and infobar.main_only != true -%}
-      {%- assign show_infobar = true -%}
+{%- if info_bars.size > 0 -%}
+  {%- for infobar in info_bars -%}
+
+    {%- comment -%} Hidden on the main page with `visibility: {main: false}` {%- endcomment -%}
+    {%- assign show_infobar = true -%}
+    {%- if page.url == home_url and infobar.visibility.main == false -%}
+      {%- assign show_infobar = false -%}
     {%- endif -%}
 
     {%- if show_infobar %}
+      {%- assign v = infobar -%}
+      {%- include get_visibility.html -%}
       {%- assign infobar_dropdown_id = "infobar" | append: forloop.index -%}
       {%- assign dismissal_days = infobar.dismissal_days | default: 7 -%}
       {%- if dismissal_days > 0 -%}
         {%- assign infobar_id = infobar.title | default: '' | append: infobar.text | slugify -%}
-        <div class="alert alert-{{ infobar.color }} alert-dismissible fade show" data-infobar-id="{{ infobar_id }}" data-infobar-dismiss="{{ dismissal_days | times: 86400 }}">
+        <div class="alert alert-{{ infobar.color }} alert-dismissible fade show {{ visibility_class }}" data-infobar-id="{{ infobar_id }}" data-infobar-dismiss="{{ dismissal_days | times: 86400 }}">
       {%- else -%}
-        <div class="alert alert-{{ infobar.color }} fade show">
+        <div class="alert alert-{{ infobar.color }} fade show {{ visibility_class }}">
       {%- endif -%}
 
       {%- if infobar.title %}
@@ -57,23 +64,22 @@
   {%- endfor -%}
 {%- endif -%}
 
-{%- if edition_info_modals.size > 0 -%}
-  {%- for infomodal in edition_info_modals -%}
+{%- if info_modals.size > 0 -%}
+  {%- for infomodal in info_modals -%}
 
-    {%- assign show_infomodal = false -%}
-    {%- if page.url == home_url and infomodal.pages_only != true -%}
-      {%- assign show_infomodal = true -%}
-    {%- endif -%}
-    {%- if page.url != home_url and infomodal.main_only != true -%}
-      {%- assign show_infomodal = true -%}
+    {%- assign show_infomodal = true -%}
+    {%- if page.url == home_url and infomodal.visibility.main == false -%}
+      {%- assign show_infomodal = false -%}
     {%- endif -%}
 
     {%- if show_infomodal %}
+      {%- assign v = infomodal -%}
+      {%- include get_visibility.html -%}
       {%- assign infomodal_id = infomodal.title | default: '' | append: infomodal.text | slugify -%}
       {%- assign dismissal_days = infomodal.dismissal_days | default: 7 -%}
 
       <div
-        class="modal fade infomodal"
+        class="modal fade infomodal {{ visibility_class }}"
         tabindex="-1"
         role="dialog"
         aria-labelledby="infomodal-title-{{ forloop.index }}"

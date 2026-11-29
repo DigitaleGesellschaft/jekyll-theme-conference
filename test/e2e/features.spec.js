@@ -8,13 +8,22 @@ test("dismissed info bar stays hidden after reload", async ({ page }) => {
   await page.goto("");
   await ready(page);
 
-  const bar = page.locator(".alert[data-infobar-id]");
+  const bar = page.locator(".alert[data-infobar-id]", { hasText: "Notice" });
   await bar.getByRole("button", { name: "Close" }).click();
   await expect(bar).toHaveCount(0);
 
   await page.reload();
   await ready(page);
-  await expect(page.locator(".alert[data-infobar-id]")).toBeHidden();
+  await expect(page.locator(".alert[data-infobar-id]", { hasText: "Notice" })).toBeHidden();
+});
+
+test("website hides what is only for the app", async ({ page }) => {
+  await page.goto("");
+  await ready(page);
+
+  await expect(page.getByRole("link", { name: "Install" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Rate" })).toBeHidden();
+  await expect(page.locator(".alert", { hasText: "Only on the main page" })).toBeVisible();
 });
 
 test("following a link in an info modal dismisses it", async ({ page }) => {

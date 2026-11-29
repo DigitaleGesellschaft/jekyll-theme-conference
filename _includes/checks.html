@@ -79,15 +79,16 @@ For more details, refer to the [Tracks & Tags](https://github.com/DigitaleGesell
   e.g. Font Awesome's file-alt (icon.html renders nothing for them)
 {%- endcomment -%}
 {%- capture icon_names -%}{%- include icons/_names.txt -%}{%- endcapture -%}
-{%- assign checked_icons = "" | split: "" -%}
-{%- if edition_tags -%}
-  {%- assign checked_icons = checked_icons | concat: edition_tags -%}
-{%- endif -%}
+{%- assign checked_links = "" | split: "" -%}
 {%- if edition_nav_links -%}
-  {%- assign checked_icons = checked_icons | concat: edition_nav_links -%}
+  {%- assign checked_links = checked_links | concat: edition_nav_links -%}
 {%- endif -%}
 {%- if page.links -%}
-  {%- assign checked_icons = checked_icons | concat: page.links -%}
+  {%- assign checked_links = checked_links | concat: page.links -%}
+{%- endif -%}
+{%- assign checked_icons = checked_links -%}
+{%- if edition_tags -%}
+  {%- assign checked_icons = checked_icons | concat: edition_tags -%}
 {%- endif -%}
 {%- assign checked_icons = checked_icons | map: "icon" | compact | uniq -%}
 {%- for icon in checked_icons -%}
@@ -122,6 +123,34 @@ For more details, refer to the [Tracks & Tags](https://github.com/DigitaleGesell
 
 {%- if site.conference.pwa.install_banner != nil -%}
   {%- assign errors = errors | push: "Your `_config.yml` file contains an outdated property name. Please rename `conference.pwa.install_banner` to `conference.pwa.install_toast`." -%}
+{%- endif -%}
+
+{%- comment -%} Visibility keys replaced by `visibility` (5.5), in the config and this page's Front Matter (links as checked for icons) {%- endcomment -%}
+{%- assign outdated_pwa_hide = checked_links | map: "pwa_hide" | compact -%}
+{%- if outdated_pwa_hide.size > 0 -%}
+  {%- assign errors = errors | push: "Your configuration contains an outdated property name. Please replace `pwa_hide: true` of links by `visibility: {pwa: false}`. For more details, refer to the [Visibility](https://github.com/DigitaleGesellschaft/jekyll-theme-conference/#visibility) section in the theme's README." -%}
+{%- endif -%}
+
+{%- assign checked_infos = "" | split: "" -%}
+{%- if edition_info_bars -%}
+  {%- assign checked_infos = checked_infos | concat: edition_info_bars -%}
+{%- endif -%}
+{%- if edition_info_modals -%}
+  {%- assign checked_infos = checked_infos | concat: edition_info_modals -%}
+{%- endif -%}
+{%- if page.info.bars -%}
+  {%- assign checked_infos = checked_infos | concat: page.info.bars -%}
+{%- endif -%}
+{%- if page.info.modals -%}
+  {%- assign checked_infos = checked_infos | concat: page.info.modals -%}
+{%- endif -%}
+{%- assign outdated_main_only = checked_infos | map: "main_only" | compact -%}
+{%- if outdated_main_only.size > 0 -%}
+  {%- assign errors = errors | push: "Your configuration contains an outdated property name. `main_only` of info bars and modals is no longer supported: move them to the Front Matter of your home file (with `layout: home`) under `info.bars` or `info.modals`. For more details, refer to the [Information Bars & Modals](https://github.com/DigitaleGesellschaft/jekyll-theme-conference/#information-bars--modals) section in the theme's README." -%}
+{%- endif -%}
+{%- assign outdated_pages_only = checked_infos | map: "pages_only" | compact -%}
+{%- if outdated_pages_only.size > 0 -%}
+  {%- assign errors = errors | push: "Your configuration contains an outdated property name. Please replace `pages_only: true` of info bars and modals by `visibility: {main: false}`. For more details, refer to the [Visibility](https://github.com/DigitaleGesellschaft/jekyll-theme-conference/#visibility) section in the theme's README." -%}
 {%- endif -%}
 
 {%- assign program_file = "_data/program.yml" -%}

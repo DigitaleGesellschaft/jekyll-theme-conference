@@ -55,6 +55,7 @@ Create your conference website from the [template repository](https://github.com
   - [Speakers](#speakers)
   - [Rooms](#rooms)
   - [Links](#links)
+  - [Visibility](#visibility)
   - [Pages](#pages)
 - [Design](#design)
   - [Pre-compiled Bundle (Default)](#pre-compiled-bundle-default)
@@ -318,7 +319,7 @@ With several [_Editions_](#editions), a menu to switch between them appears at t
 - `name` labels the menu instead of the edition; a link's own `name` wins.
 - `hide: true` removes the menu at the end, but not a link with `menu: editions`.
 
-The installed app (see [_Progressive Web App (PWA)_](#progressive-web-app-pwa)) serves the current edition, so its navigation bar has no menu at the end. A link with `menu: editions` still shows there; add `pwa_hide: true` to it to keep the app on the current edition.
+The installed app (see [_Progressive Web App (PWA)_](#progressive-web-app-pwa)) serves the current edition, so its navigation bar has no menu at the end. A link with `menu: editions` still shows there; hide it there with `visibility: {pwa: false}` (see [_Visibility_](#visibility)) to keep the app on the current edition.
 
 ```yaml
 conference:
@@ -353,7 +354,7 @@ conference:
 
 The navigation bar automatically collapses when the available space is too small (e.g., on a smaller screen). The breakpoints are given by [Bootstrap](https://getbootstrap.com/docs/5.3/layout/breakpoints/). The default breakpoint is `md` (collapsing if the screen width is smaller than 768px). It can be adapted by setting the `breakpoint` property under the `navigation` property to either `sm`, `md`, `lg`, or `xl`.
 
-When installed as a progressive web application (see the [_Progressive Web App (PWA)_](#progressive-web-app-pwa) section below), the navigation bar moves to the bottom. In PWA mode, it displays link icons. A link with `live: true` appears while live before the "More" button, with the live icon above its name (default: "Live"), and outside live as a disabled entry named `name_inactive` if given. Without `name_inactive`, it takes no place outside live: while live, the last entries move into "More" to make room. The bar holds up to five entries, four on screens narrower than 390px (e.g. iPhone mini); with more, it shows one less and a "More" button opening the others in a sheet from the bottom. Menus open as such sheets too. The current page's entry is coloured and its icon switches to the filled variant if there is one (e.g. `people-fill` for `people`). To hide an entry in this mode, set `pwa_hide: true` on its link.
+When installed as a progressive web application (see the [_Progressive Web App (PWA)_](#progressive-web-app-pwa) section below), the navigation bar moves to the bottom. In PWA mode, it displays link icons. A link with `live: true` appears while live before the "More" button, with the live icon above its name (default: "Live"), and outside live as a disabled entry named `name_inactive` if given. Without `name_inactive`, it takes no place outside live: while live, the last entries move into "More" to make room. The bar holds up to five entries, four on screens narrower than 390px (e.g. iPhone mini); with more, it shows one less and a "More" button opening the others in a sheet from the bottom. Menus open as such sheets too. The current page's entry is coloured and its icon switches to the filled variant if there is one (e.g. `people-fill` for `people`). To hide an entry in this mode or show it only there, see [_Visibility_](#visibility).
 
 ```yaml
 conference:
@@ -363,7 +364,8 @@ conference:
         icon: calendar4-week
         relative_url: /program/
       - name: Supporters
-        pwa_hide: true
+        visibility:
+          pwa: false
         relative_url: /supporters/
 ```
 
@@ -473,7 +475,7 @@ One or multiple information banners can be shown at the top of the website just 
   - `light` (white)
   - `dark` (dark grey)
 - an additional text (`text`, markdown supported),
-- the option to show it on all pages, only the main landing page (`main_only: true`), or all pages except the main landing page (`pages_only: true`),
+- optionally, where to hide it (`visibility`, see [_Visibility_](#visibility)),
 - optionally, the number of days to keep the info bar dismissed after a user closes it (`dismissal_days`, default: `7`). Each info bar can have its own dismissal period. Setting `dismissal_days: 0` will disable dismissibility entirely (no close button will be shown, and the info bar cannot be dismissed).
 - optionally, a list of link buttons (`links`).
 
@@ -481,9 +483,20 @@ Information modals appear as modal dialog popups that overlay the page content, 
 
 - a title (`title`),
 - an additional text (`text`, markdown supported),
-- the option to show it on all pages, only the main landing page (`main_only: true`), or all pages except the main landing page (`pages_only: true`),
+- optionally, where to hide it (`visibility`, see [_Visibility_](#visibility)),
 - optionally, the number of days to keep the info modal dismissed after a user closes it (`dismissal_days`, default: `7`). Each modal can have its own dismissal period. Setting `dismissal_days: 0` will disable dismissibility entirely (cannot be closed).
 - optionally, a list of link buttons (`links`) in its footer instead of the close button. Following one dismisses the modal.
+
+Bars and modals shown on a single page only go into the `info` property of its Front Matter instead, e.g. in `index.md` for the main landing page:
+
+```yaml
+layout: home
+info:
+  bars:
+    - title: Welcome!
+      color: info
+      text: Grab a coffee at the entrance.
+```
 
 Modals automatically appear when a page loads. The dismissal state is persisted in the browser's localStorage, so users won't see dismissed modals again until the dismissal period expires.
 
@@ -495,7 +508,6 @@ conference:
     # Information modals (shown as modal dialogs)
     modals:
       - title: Important Announcement
-        main_only: true
         dismissal_days: 7
         text: This is an information modal that appears as a dialog.
         links:
@@ -506,7 +518,6 @@ conference:
     bars:
       - title: Sold Out!
         color: primary
-        main_only: true
         dismissal_days: 14
         text: |
           We're truly sorry but we are **sold out**.
@@ -1072,8 +1083,42 @@ Additionally, a _navigation bar_, _main landing page_, _info bar_ or _info modal
   - The link is only shown if `name` is set. If `name` is an empty string, "Live stream" is shown instead.
   - If `name_inactive` is set, its value is used as a placeholder text while the conference is **not** live. If `name_inactive` is an empty string, "Live stream" is shown instead.
   - If streaming is enabled and any URL property is omitted, a click on the link will open the streaming modal, in the installed app the live page if there is one (see section [_Configuration_](#configuration) > [_Live Indications & Streaming_](#live-indications--streaming) above).
-- `menu` containing another list of links. This creates a dropdown menu of multiple sublinks, while the URL of the parent link is ignored. The sublinks have the same properties as regular links.
+- `menu` containing another list of links. This creates a dropdown menu of multiple sublinks, while the URL of the parent link is ignored. The sublinks have the same properties as regular links, except `visibility`.
   - With `menu: editions`, the dropdown menu lists the [editions](#editions) instead. Without `name`, it is labelled with `navigation.editions.name`, else the page's edition. It is not shown with a single edition.
+- `visibility` hiding the link in some places, see [_Visibility_](#visibility).
+
+### Visibility
+
+The visibility of the following items can be modified:
+
+- links in the navigation bar and on the main landing page (see [_Links_](#links)),
+- information bars (see [_Information Bars & Modals_](#information-bars--modals)), and
+- information modals (see [_Information Bars & Modals_](#information-bars--modals)).
+
+These items are shown by default everywhere unless their `visibility` property hides them. It can contain:
+
+- `pwa: false` to hide it in the installed app (see [_Progressive Web App (PWA)_](#progressive-web-app-pwa)),
+- `web: false` to hide it on the website, outside the installed app, and
+- `main: false` to hide it on the main landing page (only info bars and modals).
+
+To show an info bar or modal on a single page only, add it to that page's Front Matter instead (see [_Information Bars & Modals_](#information-bars--modals)).
+
+```yaml
+conference:
+  navigation:
+    links:
+      - name: Feedback
+        relative_url: /feedback/
+        visibility:
+          web: false  # only in the app
+  info:
+    bars:
+      - title: Get the App
+        text: Install this site as an app.
+        visibility:
+          pwa: false  # not in the app
+          main: false  # not on the main landing page
+```
 
 ### Pages
 

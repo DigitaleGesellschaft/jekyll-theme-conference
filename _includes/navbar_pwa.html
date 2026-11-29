@@ -19,7 +19,7 @@
   {%- assign pwa_entries = "" | split: "" -%}
   {%- assign pwa_live = nil -%}
   {%- for link in edition_nav_links -%}
-    {%- if link.pwa_hide -%}
+    {%- if link.visibility.pwa == false -%}
       {%- continue -%}
     {%- endif -%}
 

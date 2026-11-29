@@ -4,6 +4,10 @@
 export function createInfoboxModule() {
   const DEFAULT_DISMISS_MS = 7 * 86400 * 1000; // 7 days
 
+  // Modals hidden in the app or outside (`visibility`, see theme.scss):
+  // showing them would still add the backdrop
+  const HIDDEN_HERE = '[data-pwa="true"] .d-pwa-none, :root:not([data-pwa="true"]) .d-web-none';
+
   // Dismissals per type, stored as { id: expiration timestamp (ms) }, e.g.
   // the bar <div data-infobar-id="sold-out" data-infobar-dismiss="86400">
   const createDismissalManager = (type) => {
@@ -56,7 +60,7 @@ export function createInfoboxModule() {
 
     // Info modals
     document.querySelectorAll('.modal.infomodal').forEach(el => {
-      if (modalManager.isDismissed(el)) return;
+      if (modalManager.isDismissed(el) || el.matches(HIDDEN_HERE)) return;
 
       new window.bootstrap.Modal(el).show();
       el.addEventListener('hidden.bs.modal', () => modalManager.saveDismiss(el), { once: true });

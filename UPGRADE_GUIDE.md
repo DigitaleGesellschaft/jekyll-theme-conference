@@ -23,6 +23,15 @@ With `show_errors`, the theme now also reports leftovers of v3: icons that are n
 **Action:**
 - Fix the reported leftovers, see [Icons](#icons) and [Map & Location Configuration](#map--location-configuration).
 
+### Visibility
+
+Links, info bars and info modals are hidden per context with `visibility` (see [Visibility](README.md#visibility)): `pwa: false` in the app, `web: false` outside of it (new), `main: false` on the main landing page. Bars and modals for a single page go into its Front Matter (`info.bars`, `info.modals`). With `show_errors`, the theme reports the old properties.
+
+**Action:**
+- Replace `pwa_hide: true` by `visibility: {pwa: false}`.
+- Replace `pages_only: true` by `visibility: {main: false}`.
+- Move bars and modals with `main_only: true` from `_config.yml` to the Front Matter of your home file (with `layout: home`), e.g. `info: {bars: [...]}`, and remove `main_only`.
+
 ### Room Order
 
 Rooms without `order` are listed as they first appear in the program instead of alphabetically. Rooms with `order` are sorted by it without `sort_by: order` in `_config.yml`, also in the program's columns.
