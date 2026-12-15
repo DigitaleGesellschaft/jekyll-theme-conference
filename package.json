@@ -22,7 +22,6 @@
     "bootstrap": "^5.3.3",
     "bootstrap-icons": "^1.13.2",
     "leaflet": "^1.9.4",
-    "leaflet-easybutton": "^2.4.0",
     "leaflet-providers": "^4.0.0",
     "leaflet.locatecontrol": "^0.91.0"
   }

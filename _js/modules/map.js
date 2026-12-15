@@ -3,9 +3,9 @@
  *
  * Leaflet (script and styles) loads only with the map, e.g.
  * <div id="map" data-map-css="…/map.bundle.css?v=…"> with a <template
- * data-map-icon> holding the icon of the "center map" button. The location
- * page's map script (`map.script`, e.g. maps/2026.js below /assets/js/)
- * adapts the map before getMap() resolves.
+ * data-map-icons> holding the buttons' icons (<span data-icon="home">…).
+ * The location page's map script (`map.script`, e.g. maps/2026.js below
+ * /assets/js/) adapts the map before getMap() resolves.
  */
 import { grantConsent, hasConsent } from "../core/consent.js";
 
@@ -21,9 +21,9 @@ export function createMapModule() {
       leafletPromise = import("leaflet")
         .then((L) => {
           window.L = L.default;
-          return Promise.all([import("leaflet-easybutton"), import("leaflet.locatecontrol"), import("leaflet-providers")]);
+          return Promise.all([import("leaflet.locatecontrol"), import("leaflet-providers")]);
         })
-        .then(([, locateControl]) => {
+        .then(([locateControl]) => {
           window.L.control.locate = locateControl.locate;
           return window.L;
         });
@@ -58,19 +58,63 @@ export function createMapModule() {
     }
   };
 
+  // Button icon from the page's template, e.g. icon(mapEl, "home", "★"),
+  // else the character (e.g. in a site's own location layout)
+  const icon = (mapEl, name, fallback) => {
+    const svg = mapEl.querySelector("template[data-map-icons]")?.content.querySelector(`[data-icon="${name}"] svg`);
+    return svg ? svg.cloneNode(true) : document.createTextNode(fallback);
+  };
+
+  // Shows icon and name on a map button
+  const setButton = (button, iconNode, title = "") => {
+    button.replaceChildren(iconNode);
+    button.title = title;
+    button.setAttribute("aria-label", title);
+  };
+
+  // Map button in a Leaflet bar of its own, e.g. at "topleft"; a link like
+  // Leaflet's own buttons (zoom, locate), so that Leaflet styles it
+  const addButton = (L, position, onClick) => {
+    const button = L.DomUtil.create("a", "map-button");
+    button.href = "#";
+    button.setAttribute("role", "button");
+    L.DomEvent.on(button, "click", (event) => {
+      L.DomEvent.preventDefault(event);
+      onClick();
+    });
+
+    const control = L.control({ position });
+    control.onAdd = () => {
+      const bar = L.DomUtil.create("div", "leaflet-bar");
+      bar.append(button);
+      L.DomEvent.disableClickPropagation(bar);
+      return bar;
+    };
+    control.addTo(map);
+    return button;
+  };
+
   const createMap = async (L, mapEl, config, lang) => {
     map = L.map(mapEl).setView(config.home_coord, config.default_zoom);
     L.tileLayer.provider(config.map_provider).addTo(map);
 
-    const homeIcon = mapEl.querySelector("template[data-map-icon]")?.innerHTML.trim();
-    L.easyButton(homeIcon || "&#9733;", () => {
-      map.flyTo(config.home_coord, config.default_zoom);
-    }, lang?.focus_conf).addTo(map);
+    const home = addButton(L, "topleft", () => map.flyTo(config.home_coord, config.default_zoom));
+    setButton(home, icon(mapEl, "home", "★"), lang?.focus_conf);
 
     L.control.locate({
       flyTo: true,
       strings: { title: lang?.focus_me },
     }).addTo(map);
+
+    // Space activates the map's link buttons (Leaflet's, the locate
+    // plugin's, the theme's) like real buttons, instead of scrolling
+    mapEl.addEventListener("keydown", (event) => {
+      if (event.key !== " " || !event.target.matches('.leaflet-control a[role="button"]')) {
+        return;
+      }
+      event.preventDefault();
+      event.target.click();
+    });
 
     await runScript(config.script);
     mapReadyResolve(map);

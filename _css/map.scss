@@ -2,8 +2,21 @@
  * Leaflet Map Styles, loaded with the map only
  */
 @use "leaflet/dist/leaflet.css";
-@use "leaflet-easybutton/src/easy-button.css";
 @use "leaflet.locatecontrol/dist/L.Control.Locate.css";
+
+// Map buttons (home, fullscreen), styled by Leaflet like zoom and locate,
+// with 16px icons centred like the locate button's arrow (not on the
+// button's text baseline)
+.leaflet-bar .map-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  .bi {
+    width: 16px;
+    height: 16px;
+  }
+}
 
 // Text label of a map script, e.g.
 // L.divIcon({ className: "map-label", html: "Main Station", iconSize: null }):

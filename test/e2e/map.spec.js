@@ -72,3 +72,44 @@ test("map labels and areas: centred, sized to their text, in theme colours", asy
   });
   await expect(page.locator("#map path.map-area")).toHaveCSS("stroke", primary);
 });
+
+// Location page with the map loaded
+const loadMap = async (page) => {
+  await page.goto("location/");
+  await ready(page);
+  await page.getByRole("button", { name: "Load map" }).click();
+  await page.evaluate(() => window.conference.map.getMap());
+};
+
+test("map buttons: venue pin, icons centred", async ({ page }) => {
+  await loadMap(page);
+
+  // Venue button shows a pin, not a star
+  await expect(page.getByRole("button", { name: "Center map on conference location" }).locator("svg.bi-geo-alt-fill")).toHaveCount(1);
+
+  // Icons centred in their buttons, like the locate button's arrow
+  const offCentre = await page.evaluate(() =>
+    [...document.querySelectorAll("#map .map-button")].map((button) => {
+      const outer = button.getBoundingClientRect();
+      const inner = button.querySelector("svg").getBoundingClientRect();
+      return Math.max(Math.abs(inner.left - outer.left - (outer.right - inner.right)), Math.abs(inner.top - outer.top - (outer.bottom - inner.bottom)));
+    }),
+  );
+  expect(offCentre).toHaveLength(1);
+  expect(Math.max(...offCentre)).toBeLessThan(1);
+});
+
+test("map buttons work by keyboard like buttons: Space", async ({ page }) => {
+  // Instant scrolling: the focused map scrolls into view after loading
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await loadMap(page);
+  const zoom = () => page.evaluate(() => window.conference.map.getMap().then((map) => map.getZoom()));
+  const start = await zoom();
+
+  // Leaflet's own buttons (zoom), without scrolling the page
+  await page.getByRole("button", { name: "Zoom in" }).focus();
+  const scroll = await page.evaluate(() => window.scrollY);
+  await page.keyboard.press("Space");
+  await expect.poll(zoom).toBe(start + 1);
+  expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+});

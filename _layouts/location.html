@@ -46,7 +46,9 @@
     {%- assign map_lang = site.data.lang[site.conference.lang].location -%}
     {%- assign map_css_version = site.data.conference_assets['css/map.bundle.css'] | default: site_version %}
     <div id="map" role="region" class="w-100 rounded shadow-sm" aria-label="{{ map_lang.map_label | default: 'Interactive conference location map' }}" data-map-css="{{ site.baseurl }}/assets/css/map.bundle.css?v={{ map_css_version }}">
-      <template data-map-icon>{% include icon.html name="star" %}</template>
+      <template data-map-icons>
+        <span data-icon="home">{% include icon.html name="geo-alt-fill" %}</span>
+      </template>
       {%- unless page.map.click_to_load == false %}
         {%- comment -%} Privacy: tiles are only requested from the provider after consent {%- endcomment %}
         <div class="map-consent d-flex flex-column justify-content-center align-items-center text-center h-100 p-4 bg-body-tertiary rounded">

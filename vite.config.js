@@ -72,10 +72,6 @@ const copyAssetsPlugin = () => {
         join(sassDir, 'leaflet/dist/leaflet.css')
       );
       copy(
-        join(nodeModules, 'leaflet-easybutton/src/easy-button.css'),
-        join(sassDir, 'leaflet-easybutton/src/easy-button.css')
-      );
-      copy(
         join(nodeModules, 'leaflet.locatecontrol/dist/L.Control.Locate.css'),
         join(sassDir, 'leaflet.locatecontrol/dist/L.Control.Locate.css')
       );
