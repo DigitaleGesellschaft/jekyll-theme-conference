@@ -9,6 +9,10 @@
  */
 import { grantConsent, hasConsent } from "../core/consent.js";
 
+// Fallback without the Fullscreen API (e.g. iPhone Safari): the map covers
+// the viewport via CSS
+const FULLSCREEN_CLASS = "map-fullscreen";
+
 export function createMapModule() {
   let map;
   let leafletPromise = null;
@@ -94,6 +98,66 @@ export function createMapModule() {
     return button;
   };
 
+  // Fullscreen button, apart from the navigation (top left) where people
+  // look for "close" in fullscreen: native fullscreen where available, else
+  // CSS (Escape exits it like native fullscreen)
+  const addFullscreen = (L, mapEl, lang) => {
+    const enterIcon = icon(mapEl, "fullscreen", "⛶");
+    const exitIcon = icon(mapEl, "fullscreen-exit", "✕");
+    const isFullscreen = () => document.fullscreenElement === mapEl || mapEl.classList.contains(FULLSCREEN_CLASS);
+
+    // CSS fullscreen: the page behind the map is inert (e.g. Tab skips it),
+    // like with native fullscreen; inert = all siblings of the map and of
+    // its ancestors, restored on exit
+    let inertEls = [];
+    const setPageInert = (inert) => {
+      inertEls.forEach((el) => (el.inert = false));
+      inertEls = [];
+      for (let el = mapEl; inert && el !== document.body; el = el.parentElement) {
+        const siblings = [...el.parentElement.children].filter((sibling) => sibling !== el && !sibling.inert);
+        siblings.forEach((sibling) => (sibling.inert = true));
+        inertEls.push(...siblings);
+      }
+    };
+
+    const showState = () => {
+      if (isFullscreen()) {
+        setButton(button, exitIcon, lang?.fullscreen_exit);
+      } else {
+        setButton(button, enterIcon, lang?.fullscreen);
+      }
+    };
+
+    const update = () => {
+      showState();
+      map.invalidateSize();
+    };
+
+    const toggle = () => {
+      if (!document.fullscreenEnabled) {
+        setPageInert(mapEl.classList.toggle(FULLSCREEN_CLASS));
+        update();
+      } else if (isFullscreen()) {
+        document.exitFullscreen();
+      } else {
+        mapEl.requestFullscreen();
+      }
+    };
+
+    const button = addButton(L, "topright", toggle);
+    showState();
+
+    if (document.fullscreenEnabled) {
+      mapEl.addEventListener("fullscreenchange", update);
+      return;
+    }
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && isFullscreen()) {
+        toggle();
+      }
+    });
+  };
+
   const createMap = async (L, mapEl, config, lang) => {
     map = L.map(mapEl).setView(config.home_coord, config.default_zoom);
     L.tileLayer.provider(config.map_provider).addTo(map);
@@ -105,6 +169,8 @@ export function createMapModule() {
       flyTo: true,
       strings: { title: lang?.focus_me },
     }).addTo(map);
+
+    addFullscreen(L, mapEl, lang);
 
     // Space activates the map's link buttons (Leaflet's, the locate
     // plugin's, the theme's) like real buttons, instead of scrolling

@@ -569,11 +569,24 @@ $pwa-live: ".navbar-pwa-live:not(.d-none)";
 }
 
 // Map
+// (positioned, so that Leaflet sets no inline position the fullscreen
+// fallback would have to override)
 #map {
-  min-height: 400px;
+  position: relative;
+  height: max(400px, 60vh);
+  border-radius: var(--#{$prefix}border-radius);
 
-  .map-consent {
-    min-height: 400px;
+  &:fullscreen {
+    border-radius: 0;
+  }
+
+  // Fullscreen without the Fullscreen API, above the app's tab bar
+  &.map-fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: $zindex-fixed + 1;
+    height: auto;
+    border-radius: 0;
   }
 }
 

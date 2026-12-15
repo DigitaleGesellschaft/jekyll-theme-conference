@@ -81,6 +81,9 @@ const loadMap = async (page) => {
   await page.evaluate(() => window.conference.map.getMap());
 };
 
+// Box of the whole viewport, e.g. of the map in fullscreen
+const viewportBox = (page) => ({ x: 0, y: 0, ...page.viewportSize() });
+
 test("map buttons: venue pin, icons centred", async ({ page }) => {
   await loadMap(page);
 
@@ -95,11 +98,11 @@ test("map buttons: venue pin, icons centred", async ({ page }) => {
       return Math.max(Math.abs(inner.left - outer.left - (outer.right - inner.right)), Math.abs(inner.top - outer.top - (outer.bottom - inner.bottom)));
     }),
   );
-  expect(offCentre).toHaveLength(1);
+  expect(offCentre).toHaveLength(2);
   expect(Math.max(...offCentre)).toBeLessThan(1);
 });
 
-test("map buttons work by keyboard like buttons: Space", async ({ page }) => {
+test("map buttons work by keyboard like buttons: Enter and Space", async ({ page }) => {
   // Instant scrolling: the focused map scrolls into view after loading
   await page.emulateMedia({ reducedMotion: "reduce" });
   await loadMap(page);
@@ -112,4 +115,74 @@ test("map buttons work by keyboard like buttons: Space", async ({ page }) => {
   await page.keyboard.press("Space");
   await expect.poll(zoom).toBe(start + 1);
   expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+
+  // The theme's buttons (fullscreen)
+  await page.getByRole("button", { name: "Show map in fullscreen" }).focus();
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("button", { name: "Exit fullscreen" })).toBeVisible();
+  await page.getByRole("button", { name: "Exit fullscreen" }).press("Enter");
+  await expect(page.getByRole("button", { name: "Show map in fullscreen" })).toBeVisible();
+});
+
+test("map: taller embed, fullscreen button", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await loadMap(page);
+
+  const map = page.locator("#map");
+  const embedded = await map.boundingBox();
+  expect(embedded.height).toBeGreaterThanOrEqual(0.6 * 900 - 1);
+
+  // Fullscreen button alone in the top-right corner
+  await expect(page.locator("#map .leaflet-top.leaflet-right").getByRole("button", { name: "Show map in fullscreen" })).toHaveCount(1);
+
+  // Native fullscreen covers the viewport, the button restores the map
+  await page.getByRole("button", { name: "Show map in fullscreen" }).click();
+  await expect.poll(() => map.boundingBox()).toEqual(viewportBox(page));
+  await expect(page.getByRole("button", { name: "Exit fullscreen" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Exit fullscreen" }).click();
+  await expect.poll(() => map.boundingBox()).not.toEqual(viewportBox(page));
+  expect((await map.boundingBox()).height).toBeCloseTo(embedded.height, 0);
+  await expect(page.getByRole("button", { name: "Show map in fullscreen" })).toBeVisible();
+});
+
+test("map fullscreen falls back to CSS without the Fullscreen API", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(Document.prototype, "fullscreenEnabled", { get: () => false }));
+  await loadMap(page);
+
+  // Covers the viewport; button and Escape restore the map
+  const map = page.locator("#map");
+  const fullscreen = page.getByRole("button", { name: "Show map in fullscreen" });
+  await fullscreen.click();
+  await expect(map).toHaveClass(/map-fullscreen/);
+  expect(await map.boundingBox()).toEqual(viewportBox(page));
+
+  await page.getByRole("button", { name: "Exit fullscreen" }).click();
+  await expect(map).not.toHaveClass(/map-fullscreen/);
+
+  await fullscreen.click();
+  await page.keyboard.press("Escape");
+  await expect(map).not.toHaveClass(/map-fullscreen/);
+  await expect(fullscreen).toBeVisible();
+});
+
+test("map fullscreen without the Fullscreen API keeps the keyboard on the map", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(Document.prototype, "fullscreenEnabled", { get: () => false }));
+  await loadMap(page);
+
+  // Tab never reaches the page hidden behind the map
+  await page.getByRole("button", { name: "Show map in fullscreen" }).click();
+  const outside = [];
+  for (let i = 0; i < 20; i++) {
+    await page.keyboard.press("Tab");
+    outside.push(await page.evaluate(() => {
+      const el = document.activeElement;
+      return el === document.body || el.closest("#map") ? null : el.outerHTML.slice(0, 80);
+    }));
+  }
+  expect(outside.filter(Boolean)).toEqual([]);
+
+  // The page is usable again after leaving fullscreen
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[inert]")).toHaveCount(0);
 });

@@ -1,4 +1,4 @@
-version: 16
+version: 17
 
 en:
   pronoun:
@@ -51,6 +51,8 @@ en:
     talks: Talks in this room
     focus_conf: Center map on conference location
     focus_me: Show my current location
+    fullscreen: Show map in fullscreen
+    fullscreen_exit: Exit fullscreen
     map_load: Load map
     map_privacy: "The map is loaded from an external provider, which receives your IP address:"
   embed:
@@ -138,6 +140,8 @@ de:
     talks: Vorträge in diesem Raum
     focus_conf: Karte auf den Konferenzort zentrieren
     focus_me: Meinen aktuellen Standort anzeigen
+    fullscreen: Karte im Vollbild anzeigen
+    fullscreen_exit: Vollbild beenden
     map_load: Karte laden
     map_privacy: "Die Karte wird von einem externen Anbieter geladen, der dabei Ihre IP-Adresse erhält:"
   embed:
@@ -225,6 +229,8 @@ fr:
     talks: Présentations dans cette salle
     focus_conf: Centrer la carte sur le lieu de la conférence
     focus_me: Afficher ma localisation actuelle
+    fullscreen: Afficher la carte en plein écran
+    fullscreen_exit: Quitter le plein écran
     map_load: Charger la carte
     map_privacy: "La carte est chargée depuis un fournisseur externe qui reçoit alors votre adresse IP :"
   embed:
@@ -312,6 +318,8 @@ pt:
     talks: Apresentações nesta sala
     focus_conf: Centralizar o mapa no local da conferência
     focus_me: Mostrar minha localização atual
+    fullscreen: Mostrar o mapa em tela cheia
+    fullscreen_exit: Sair da tela cheia
     map_load: Carregar mapa
     map_privacy: "O mapa é carregado a partir de um provedor externo, que recebe o seu endereço IP:"
   embed:

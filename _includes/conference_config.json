@@ -61,7 +61,9 @@
     "lang": {
         "map": {
             "focus_conf": {{ lang.location.focus_conf | default: "Center map on conference location" | jsonify }},
-            "focus_me": {{ lang.location.focus_me | default: "Show me where I am" | jsonify }}
+            "focus_me": {{ lang.location.focus_me | default: "Show me where I am" | jsonify }},
+            "fullscreen": {{ lang.location.fullscreen | default: "Show map in fullscreen" | jsonify }},
+            "fullscreen_exit": {{ lang.location.fullscreen_exit | default: "Exit fullscreen" | jsonify }}
         },
         "live": {
             "time": {
