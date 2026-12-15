@@ -24,6 +24,6 @@
     "leaflet": "^1.9.4",
     "leaflet-easybutton": "^2.4.0",
     "leaflet-providers": "^4.0.0",
-    "leaflet.locatecontrol": "^0.90.1"
+    "leaflet.locatecontrol": "^0.91.0"
   }
 }
