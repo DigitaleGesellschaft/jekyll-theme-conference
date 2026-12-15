@@ -13,7 +13,7 @@
     {% endif %}
   </h1>
 
-  {% if page.postal_address %}
+  {% if page.postal_address and page.hide_address != true %}
     <address>
       {%- if page.postal_address.name %}
       <strong>{{ page.postal_address.name }}</strong><br />

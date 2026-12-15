@@ -741,6 +741,7 @@ Location settings are configured directly in the Front Matter of the location pa
   - `postal_code`: Postal or ZIP code (e.g., "8005")
   - `region`: State, province, or region (e.g., "ZH", "Zurich")
   - `country`: ISO 3166-1 alpha-2 country code (e.g., "CH")
+- `hide_address`: Set to `true` to leave the postal address out of the page, e.g. to write it in the content. It stays in the schema.org data (default: `false`).
 
 Example location page (`location/index.md`):
 
