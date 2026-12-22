@@ -1,0 +1,18 @@
+{%- comment -%}
+  Schema.org location of an event as `, "location": …`: the place
+  (schema_place, JSON or ""), with the attendance modes `mixed` and `online`
+  also the stream (schema_virtual_url or ""), for `online` only the stream.
+  Nothing without either. Reads event_attendance_mode (get_schema_event.html).
+{%- endcomment -%}
+{%- assign schema_virtual = "" -%}
+{%- if schema_virtual_url != "" and event_attendance_mode != "OfflineEventAttendanceMode" -%}
+  {%- capture schema_virtual -%}{"@type": "VirtualLocation", "url": {{ schema_virtual_url | jsonify }}}{%- endcapture -%}
+{%- endif -%}
+
+{%- if schema_virtual != "" and schema_place != "" and event_attendance_mode == "MixedEventAttendanceMode" -%},
+  "location": [{{ schema_place }}, {{ schema_virtual }}]
+{%- elsif schema_virtual != "" -%},
+  "location": {{ schema_virtual }}
+{%- elsif schema_place != "" -%},
+  "location": {{ schema_place }}
+{%- endif -%}

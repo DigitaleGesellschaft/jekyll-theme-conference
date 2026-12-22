@@ -1,0 +1,14 @@
+{%- comment -%}
+  Schema.org PostalAddress of the venue as `, "address": {…}`, nothing without
+  one. Reads location_postal_address (get_location_config.html).
+{%- endcomment -%}
+{%- if location_postal_address -%},
+  "address": {
+    "@type": "PostalAddress"{% if location_postal_address.street %},
+    "streetAddress": {{ location_postal_address.street | jsonify | replace: "<", "\u003c" }}{% endif %}{% if location_postal_address.locality %},
+    "addressLocality": {{ location_postal_address.locality | jsonify | replace: "<", "\u003c" }}{% endif %}{% if location_postal_address.postal_code %},
+    "postalCode": {{ location_postal_address.postal_code | append: "" | jsonify | replace: "<", "\u003c" }}{% endif %}{% if location_postal_address.region %},
+    "addressRegion": {{ location_postal_address.region | jsonify | replace: "<", "\u003c" }}{% endif %}{% if location_postal_address.country %},
+    "addressCountry": {{ location_postal_address.country | jsonify | replace: "<", "\u003c" }}{% endif %}
+  }
+{%- endif -%}

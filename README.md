@@ -406,6 +406,8 @@ Support for [Schema.org](https://schema.org/) JSON-LD structured data is organiz
 - `Place` (location and room pages)
 - `Person` (speaker pages)
 
+Events lie at the venue with its postal address (see [_Location Page_](#location-page)), talks in their room, unless the location page is hidden. With the attendance mode `mixed` or `online`, they also lie at the stream: for the conference the live page (see [_Live Indications & Streaming_](#live-indications--streaming)), else the first room's stream; for a talk its room's stream, else the live page showing its room. With `online` the stream replaces the venue.
+
 > [!NOTE]
 > Please note that any talk, room, or speaker set to `hide: true` will not be included in the generated schemas or their relations.
 
@@ -434,8 +436,10 @@ Optionally, the following properties can be added under the `schema_org` propert
     - `out_of_stock`
     - `online_only`
     - `in_store_only`
+  - `valid_from`: Start of the ticket sales (e.g., `"2026-12-15T12:00:00+01:00"`)
   - `price`
   - `priceCurrency`: Currency code (ISO 4217, e.g., `"USD"`, `"EUR"`, `"CHF"`)
+  - `offers`: List of several offers instead of one, each with a `name`, a `price` and optionally any of the properties above, taking those it lacks from `tickets`
 - Image file path (`img`) relative to the `/assets/images/`
 
 ```yaml
@@ -453,8 +457,15 @@ conference:
       tickets:  # Ticket offer
         url: "https://example.com/tickets"  # URL to purchase tickets
         availability: "in_stock"  # Options: in_stock, pre_order, sold_out, limited_availability, out_of_stock, online_only, in_store_only
+        valid_from: "2026-12-15T12:00:00+01:00"  # Start of the ticket sales
         price: "50.00"  # Price as a string (e.g., "50.00")
         priceCurrency: "USD"  # Currency code (ISO 4217, e.g., "USD", "EUR", "CHF")
+        # or several offers, taking the properties above they lack:
+        # offers:
+        #   - name: "Regular"
+        #     price: "50.00"
+        #   - name: "Member"
+        #     price: "40.00"
       img: "conference.png"  # inside /assets/images/
 ```
 
@@ -1084,9 +1095,12 @@ Using the `video:` indicator, the
 - the link's `iframe:` attribute is set to `true` to embed the video in a popup-like modal having a default iframe ratio of 24:11.
 - the link's `icon:` is set to `camera-video-fill`.
 
-Additionally, a _talk_ link can also have the following property:
+Additionally, a _talk_ link can also have the following properties:
 
 - `live: true` whereby the link is only shown below the live stream for the given talk in form of buttons.
+- for its first `video:` link, in the schema.org data (see [_Structured Data (Schema.org)_](#structured-data-schemaorg)):
+  - `thumbnail`: preview image of the video, as an absolute address or a file path relative to `/assets/images/` (default: the `schema_org` image), and
+  - `upload_date`: date of the upload (default: the talk's start).
 
 Additionally, a _navigation bar_, _main landing page_, _info bar_ or _info modal_ link can also have the following properties:
 

@@ -36,7 +36,7 @@
       {{ performer_in }}
     {%- else -%}
       {%- comment -%} Link to conference event {%- endcomment -%}
-      {"@type":"Event","url":"{{ site.url | append: site.baseurl | append: edition_base }}"}
+      {"@type":"Event","url":"{{ site.url | append: site.baseurl | append: edition_base | append: "/" }}"}
     {%- endif %}
   ]
 }

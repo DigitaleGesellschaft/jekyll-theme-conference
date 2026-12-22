@@ -1,0 +1,57 @@
+{%- comment -%}
+  Schema.org ticket offers of the edition (`schema_org.tickets`) as
+  `, "offers": …`: one Offer, or with `tickets.offers` a list of them, each
+  taking the properties it lacks from `tickets`. Nothing without tickets.
+{%- endcomment -%}
+{%- assign tickets = edition_schema_org.tickets -%}
+{%- if tickets -%}
+  {%- if tickets.offers -%}
+    {%- assign offer_list = tickets.offers -%}
+  {%- else -%}
+    {%- assign offer_list = "" | split: "" | push: tickets -%}
+  {%- endif -%}
+
+  {%- assign offers_json = "" -%}
+  {%- for o in offer_list -%}
+    {%- assign offer_url = o.url | default: tickets.url -%}
+    {%- assign offer_valid_from = o.valid_from | default: tickets.valid_from -%}
+    {%- assign offer_price = o.price | default: tickets.price -%}
+    {%- assign offer_currency = o.priceCurrency | default: tickets.priceCurrency -%}
+
+    {%- assign availability_raw = o.availability | default: tickets.availability -%}
+    {%- assign offer_availability = nil -%}
+    {%- if availability_raw == "in_stock" -%}
+      {%- assign offer_availability = "InStock" -%}
+    {%- elsif availability_raw == "pre_order" -%}
+      {%- assign offer_availability = "PreOrder" -%}
+    {%- elsif availability_raw == "sold_out" -%}
+      {%- assign offer_availability = "SoldOut" -%}
+    {%- elsif availability_raw == "limited_availability" -%}
+      {%- assign offer_availability = "LimitedAvailability" -%}
+    {%- elsif availability_raw == "out_of_stock" -%}
+      {%- assign offer_availability = "OutOfStock" -%}
+    {%- elsif availability_raw == "online_only" -%}
+      {%- assign offer_availability = "OnlineOnly" -%}
+    {%- elsif availability_raw == "in_store_only" -%}
+      {%- assign offer_availability = "InStoreOnly" -%}
+    {%- endif -%}
+
+    {%- capture offer_json -%}
+    {
+      "@type": "Offer"{% if o.name %},
+      "name": {{ o.name | jsonify | replace: "<", "\u003c" }}{% endif %}{% if offer_url %},
+      "url": {{ offer_url | jsonify | replace: "<", "\u003c" }}{% endif %}{% if offer_availability %},
+      "availability": "https://schema.org/{{ offer_availability }}"{% endif %}{% if offer_valid_from %},
+      "validFrom": "{{ offer_valid_from | date_to_xmlschema }}"{% endif %}{% if offer_price %},
+      "price": {{ offer_price | append: "" | jsonify }}{% endif %}{% if offer_currency %},
+      "priceCurrency": {{ offer_currency | jsonify }}{% endif %}
+    }
+    {%- endcapture -%}
+
+    {%- unless forloop.first -%}
+      {%- assign offers_json = offers_json | append: ", " -%}
+    {%- endunless -%}
+    {%- assign offers_json = offers_json | append: offer_json -%}
+  {%- endfor -%},
+  "offers": {% if tickets.offers %}[{{ offers_json }}]{% else %}{{ offers_json }}{% endif %}
+{%- endif -%}

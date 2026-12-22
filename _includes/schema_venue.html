@@ -1,0 +1,15 @@
+{%- comment -%}
+  Schema.org Place of the venue as JSON in schema_venue, "" without a location
+  page or with a hidden one. Reads get_location_config.html's variables.
+{%- endcomment -%}
+{%- assign schema_venue = "" -%}
+{%- if location_page and location_hide != true -%}
+  {%- capture schema_venue -%}
+  {
+    "@type": "Place"{% if location_postal_address.name %},
+    "name": {{ location_postal_address.name | jsonify | replace: "<", "\u003c" }}{% endif %},
+    "url": "{{ location_url | prepend: site.baseurl | prepend: site.url }}"
+    {%- include schema_address.html %}
+  }
+  {%- endcapture -%}
+{%- endif -%}

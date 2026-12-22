@@ -1,0 +1,21 @@
+# Hides Room C, whose talk then lies in the venue
+defaults:
+  - scope:
+      path: ""
+      type: talks
+    values:
+      layout: talk
+  - scope:
+      path: ""
+      type: speakers
+    values:
+      layout: speaker
+  - scope:
+      path: ""
+      type: rooms
+    values:
+      layout: room
+  - scope:
+      path: "_rooms/room_c.md"
+    values:
+      hide: true

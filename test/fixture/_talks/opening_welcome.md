@@ -13,6 +13,8 @@ links:
     file: opening.pdf
   - name: Recording
     video: https://media.example.org/embed/opening
+    thumbnail: https://media.example.org/opening.jpg
+    upload_date: "2026-02-22"
   - name: Interview
     video: https://media.example.org/embed/interview
     click_to_load: false

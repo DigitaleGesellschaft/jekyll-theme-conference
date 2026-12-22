@@ -6,3 +6,9 @@
         {%- assign room_live_href = room.live.relative_url | prepend: edition_base | prepend: site.baseurl -%}
     {%- endif -%}
 {%- endif -%}
+
+{%- comment -%} Absolute, e.g. for structured data {%- endcomment -%}
+{%- assign room_live_url = room_live_href -%}
+{%- if room_live_href != '' and room.live.absolute_url == nil -%}
+    {%- assign room_live_url = room_live_href | prepend: site.url -%}
+{%- endif -%}

@@ -3,6 +3,7 @@
   Usage: {% include schema_talk.html %}
 {%- endcomment -%}
 {%- assign talk = page -%}
+{%- include get_location_config.html -%}
 {%- assign talk_found = false -%}
 {%- assign schema_data = "" -%}
 
@@ -50,17 +51,87 @@
         {%- endif -%}
 
         {%- comment -%} Get conference URL for superEvent {%- endcomment -%}
-        {%- assign conference_url = site.url | append: site.baseurl | append: edition_base -%}
+        {%- assign conference_url = site.url | append: site.baseurl | append: edition_base | append: "/" -%}
+
+        {%- assign schema_image = nil -%}
+        {%- if edition_schema_org.img -%}
+          {%- assign schema_image = edition_schema_org.img | prepend: '/assets/images/' | prepend: site.baseurl | prepend: site.url -%}
+        {%- endif -%}
 
         {%- comment -%} Find video link if present {%- endcomment -%}
-        {%- assign video_url = "" -%}
+        {%- assign video_link = nil -%}
         {%- if talk.links -%}
           {%- for link in talk.links -%}
             {%- if link.video -%}
-              {%- assign video_url = link.video -%}
+              {%- assign video_link = link -%}
               {%- break -%}
             {%- endif -%}
           {%- endfor -%}
+        {%- endif -%}
+
+        {%- if video_link -%}
+          {%- comment -%} Direct media files are content, anything else (players, oEmbed) is embedded {%- endcomment -%}
+          {%- assign video_ext = video_link.video | split: "?" | first | split: "/" | last | split: "." | last | downcase -%}
+          {%- if video_ext == "mp4" or video_ext == "webm" or video_ext == "m4v" or video_ext == "ogv" -%}
+            {%- assign video_url_key = "contentUrl" -%}
+          {%- else -%}
+            {%- assign video_url_key = "embedUrl" -%}
+          {%- endif -%}
+
+          {%- assign video_thumbnail = video_link.thumbnail -%}
+          {%- unless video_thumbnail == nil or video_thumbnail contains "://" -%}
+            {%- assign video_thumbnail = video_thumbnail | prepend: '/assets/images/' | prepend: site.baseurl | prepend: site.url -%}
+          {%- endunless -%}
+          {%- assign video_thumbnail = video_thumbnail | default: schema_image -%}
+
+          {%- assign video_upload_date = video_link.upload_date | date_to_xmlschema | default: datetime_start -%}
+        {%- endif -%}
+
+        {%- comment -%} Performers: speakers with a file, not hidden {%- endcomment -%}
+        {%- assign performers = "" -%}
+        {%- for speaker_name in talk.speakers -%}
+          {%- assign speaker = edition_speakers | where: 'name', speaker_name | first -%}
+          {%- if speaker and speaker.hide != true -%}
+            {%- unless performers == "" -%}
+              {%- assign performers = performers | append: "," -%}
+            {%- endunless -%}
+            {%- assign speaker_full_name = speaker.first_name | append: " " | append: speaker.last_name -%}
+            {%- capture performer -%}
+            {
+              "@type": "Person",
+              "name": {{ speaker_full_name | jsonify | replace: "<", "\u003c" }},
+              "url": "{{ speaker.url | prepend: site.baseurl | prepend: site.url }}"
+            }
+            {%- endcapture -%}
+            {%- assign performers = performers | append: performer -%}
+          {%- endif -%}
+        {%- endfor -%}
+
+        {%- comment -%}
+          Its room at the venue's address, without them if the venue's page is
+          hidden; in a hidden room the venue
+        {%- endcomment -%}
+        {%- assign schema_place = "" -%}
+        {%- if room.hide != true -%}
+          {%- capture schema_place -%}
+          {
+            "@type": "Place",
+            "name": {{ r.name | jsonify | replace: "<", "\u003c" }}{% if room.url and location_hide != true %},
+            "url": "{{ room.url | prepend: site.baseurl | prepend: site.url }}"{% endif %}
+            {%- unless location_hide -%}{%- include schema_address.html -%}{%- endunless %}
+          }
+          {%- endcapture -%}
+        {%- else -%}
+          {%- include schema_venue.html -%}
+          {%- assign schema_place = schema_venue -%}
+        {%- endif -%}
+
+        {%- comment -%} The stream: its room's, else the live page showing its room {%- endcomment -%}
+        {%- include get_room_live_href.html -%}
+        {%- assign schema_virtual_url = room_live_url -%}
+        {%- if schema_virtual_url == "" and edition_live_page -%}
+          {%- assign room_param = r.name | url_encode -%}
+          {%- assign schema_virtual_url = edition_live_page.url | prepend: site.baseurl | prepend: site.url | append: "?room=" | append: room_param -%}
         {%- endif -%}
 
         {%- unless edition_schema_org.disable or talk.hide -%}
@@ -74,35 +145,23 @@
   "endDate": "{{ datetime_end }}",
   "duration": "{{ duration }}",
   "eventStatus": "https://schema.org/{{ event_status }}",
-  "eventAttendanceMode": "https://schema.org/{{ event_attendance_mode }}",
-  "location": {
-    "@type": "Place"{% unless room.hide %},
-    "name": {{ r.name | jsonify | replace: "<", "\u003c" }}{% endunless %}{% if room.url %},
-    "url": "{{ room.url | prepend: site.baseurl | prepend: site.url }}"{% endif %}
-  },
+  "eventAttendanceMode": "https://schema.org/{{ event_attendance_mode }}"
+  {%- include schema_event_location.html -%},
   "url": "{{ talk_url }}"{% if keywords_count > 0 %},
-  "keywords": [{% if talk.track %}{{ talk.track | jsonify | replace: "<", "\u003c" }}{% if talk.tags and talk.tags.size > 0 %}, {% endif %}{% endif %}{% if talk.tags and talk.tags.size > 0 %}{% for tag in talk.tags %}{{ tag | jsonify | replace: "<", "\u003c" }}{% unless forloop.last %}, {% endunless %}{% endfor %}{% endif %}]{% endif %}{% if talk.speakers.size > 0 %},
-  "performer": [
-    {%- for speaker_name in talk.speakers -%}
-      {%- assign speaker = edition_speakers | where: 'name', speaker_name | first -%}
-      {%- if speaker -%}
-    {
-      "@type": "Person",
-      "url": "{{ speaker.url | prepend: site.baseurl | prepend: site.url }}"
-    }{%- unless forloop.last -%},{%- endunless -%}
-      {%- endif -%}
-    {%- endfor -%}
-  ]{%- endif %},
+  "keywords": [{% if talk.track %}{{ talk.track | jsonify | replace: "<", "\u003c" }}{% if talk.tags and talk.tags.size > 0 %}, {% endif %}{% endif %}{% if talk.tags and talk.tags.size > 0 %}{% for tag in talk.tags %}{{ tag | jsonify | replace: "<", "\u003c" }}{% unless forloop.last %}, {% endunless %}{% endfor %}{% endif %}]{% endif %}{% if performers != "" %},
+  "performer": [{{ performers }}]{% endif %},
   "superEvent": {
     "@type": "ConferenceEvent",
     "url": "{{ conference_url }}"
-  }{% if edition_link_preview.img and edition_link_preview.img.open_graph %},
-  "image": "{{ edition_schema_org.img | prepend: '/assets/images/' | prepend: site.baseurl | prepend: site.url }}"{% endif %}{% if video_url != "" %},
+  }{% if schema_image %},
+  "image": "{{ schema_image }}"{% endif %}{% if video_link %},
   "video": {
     "@type": "VideoObject",
     "name": {{ talk.name | jsonify | replace: "<", "\u003c" }},
     "description": {{ talk_description | jsonify | replace: "<", "\u003c" }},
-    "contentUrl": "{{ video_url }}",
+    "{{ video_url_key }}": {{ video_link.video | jsonify | replace: "<", "\u003c" }}{% if video_thumbnail %},
+    "thumbnailUrl": {{ video_thumbnail | jsonify | replace: "<", "\u003c" }}{% endif %},
+    "uploadDate": "{{ video_upload_date }}",
     "recordedAt": {
       "@type": "Event",
       "@id": "{{ talk_url }}"

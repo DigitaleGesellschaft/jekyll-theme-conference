@@ -4,7 +4,7 @@
 {%- endcomment -%}
 {%- include get_location_config.html -%}
 
-{%- assign conference_url = site.url | append: site.baseurl | append: edition_base -%}
+{%- assign conference_url = site.url | append: site.baseurl | append: edition_base | append: "/" -%}
 
 {%- if edition_program and edition_program.days.size > 0 -%}
   {%- assign first_day = edition_program.days | first -%}
@@ -12,15 +12,28 @@
   {%- assign last_day = edition_program.days | last -%}
   {%- assign end_date = last_day.date -%}
 
+  {%- comment -%} From the first talk's start to the last talk's end, hidden ones included {%- endcomment -%}
+  {%- assign first_start = nil -%}
+  {%- assign last_end = nil -%}
+
   {%- assign sub_events = "" -%}
   {%- assign first_sub_event = true -%}
   {%- for d in edition_program.days -%}
     {%- for r in d.rooms -%}
       {%- for t in r.talks -%}
+        {%- include get_talk_timestamp.html -%}
+        {%- assign t_start = timestamp_start | plus: 0 -%}
+        {%- assign t_end = timestamp_end | plus: 0 -%}
+        {%- if first_start == nil or t_start < first_start -%}
+          {%- assign first_start = t_start -%}
+        {%- endif -%}
+        {%- if last_end == nil or t_end > last_end -%}
+          {%- assign last_end = t_end -%}
+        {%- endif -%}
+
         {%- assign talk = edition_talks | where: 'name', t.name | first -%}
-        {%- if talk -%}
+        {%- if talk and talk.hide != true -%}
           {%- assign talk_url = talk.url | prepend: site.baseurl | prepend: site.url -%}
-          {%- assign talk_description = talk.name -%}
 
           {%- unless first_sub_event -%}
             {%- assign sub_events = sub_events | append: "," -%}
@@ -33,27 +46,30 @@
       {%- endfor -%}
     {%- endfor -%}
   {%- endfor -%}
+
+  {%- if first_start -%}
+    {%- assign start_date = first_start | date: "%Y-%m-%dT%H:%M:%S%:z" -%}
+    {%- assign end_date = last_end | date: "%Y-%m-%dT%H:%M:%S%:z" -%}
+  {%- endif -%}
 {%- endif -%}
 
 {%- include get_schema_event.html -%}
 
-{%- if edition_schema_org.tickets and edition_schema_org.tickets.availability -%}
-  {%- assign availability_raw = edition_schema_org.tickets.availability -%}
-  {%- if availability_raw == "in_stock" -%}
-    {%- assign ticket_availability = "InStock" -%}
-  {%- elsif availability_raw == "pre_order" -%}
-    {%- assign ticket_availability = "PreOrder" -%}
-  {%- elsif availability_raw == "sold_out" -%}
-    {%- assign ticket_availability = "SoldOut" -%}
-  {%- elsif availability_raw == "limited_availability" -%}
-    {%- assign ticket_availability = "LimitedAvailability" -%}
-  {%- elsif availability_raw == "out_of_stock" -%}
-    {%- assign ticket_availability = "OutOfStock" -%}
-  {%- elsif availability_raw == "online_only" -%}
-    {%- assign ticket_availability = "OnlineOnly" -%}
-  {%- elsif availability_raw == "in_store_only" -%}
-    {%- assign ticket_availability = "InStoreOnly" -%}
-  {%- endif -%}
+{%- include schema_venue.html -%}
+{%- assign schema_place = schema_venue -%}
+
+{%- comment -%} The stream: the live page, else the first room's stream {%- endcomment -%}
+{%- assign schema_virtual_url = "" -%}
+{%- if edition_live_page -%}
+  {%- assign schema_virtual_url = edition_live_page.url | prepend: site.baseurl | prepend: site.url -%}
+{%- else -%}
+  {%- for room in edition_rooms -%}
+    {%- include get_room_live_href.html -%}
+    {%- if room_live_url != "" -%}
+      {%- assign schema_virtual_url = room_live_url -%}
+      {%- break -%}
+    {%- endif -%}
+  {%- endfor -%}
 {%- endif -%}
 
 {%- unless edition_schema_org.disable -%}
@@ -67,23 +83,15 @@
   "endDate": "{{ end_date }}"{% endif %},
   "eventStatus": "https://schema.org/{{ event_status }}",
   "eventAttendanceMode": "https://schema.org/{{ event_attendance_mode }}"{% if site.conference.lang %},
-  "inLanguage": "{{ site.conference.lang }}"{% endif %}{% unless location_hide %},
-  "location": {
-    "@type": "Place"{% if location_postal_address.name %},
-    "name": {{ location_postal_address.name | jsonify | replace: "<", "\u003c" }}{% endif %},
-    "url": "{{ location_url | prepend: site.baseurl | prepend: site.url }}"
-  }{% endunless %}{% if edition_schema_org.has_participation_offer and edition_schema_org.has_participation_offer.url %},
+  "inLanguage": "{{ site.conference.lang }}"{% endif %}
+  {%- include schema_event_location.html -%}
+  {% if edition_schema_org.has_participation_offer and edition_schema_org.has_participation_offer.url %},
   "hasParticipationOffer": {
     "@type": "Offer",
     "url": "{{ edition_schema_org.has_participation_offer.url }}"
-  }{% endif %}{% if edition_schema_org.tickets %},
-  "offers": {
-    "@type": "Offer"{% if edition_schema_org.tickets.url %},
-    "url": "{{ edition_schema_org.tickets.url }}"{% endif %}{% if ticket_availability %},
-    "availability": "https://schema.org/{{ ticket_availability }}"{% endif %}{% if edition_schema_org.tickets.price %},
-    "price": "{{ edition_schema_org.tickets.price }}"{% endif %}{% if edition_schema_org.tickets.priceCurrency %},
-    "priceCurrency": "{{ edition_schema_org.tickets.priceCurrency }}"{% endif %}
-  }{% endif %}{% if edition_schema_org.organizer %},
+  }{% endif %}
+  {%- include schema_offers.html -%}
+  {% if edition_schema_org.organizer %},
   "organizer": {
     "@type": "Organization"{% if edition_schema_org.organizer.name %},
     "name": {{ edition_schema_org.organizer.name | jsonify | replace: "<", "\u003c" }}{% endif %}{% if edition_schema_org.organizer.url %},

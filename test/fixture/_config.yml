@@ -49,7 +49,19 @@ conference:
   meta:
     schema_org:
       event_status: postponed
-      event_attendance_mode: online
+      event_attendance_mode: mixed
+      img: icon.png
+      tickets:
+        url: https://tickets.example.org/
+        availability: in_stock
+        valid_from: "2025-12-01T12:00:00+01:00"
+        priceCurrency: CHF
+        offers:
+          - name: Regular
+            price: "50.00"
+          - name: Member
+            price: "40.00"
+            availability: limited_availability
 
   live:
     streaming:

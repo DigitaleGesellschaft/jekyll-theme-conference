@@ -14,6 +14,10 @@ const read = (path) => readFileSync(join(site, path), "utf8");
 const pathOf = (url) => url.split("?")[0];
 const readJson = (path) => JSON.parse(read(path));
 
+// JSON-LD blocks of an HTML page, parsed by ldBlocks
+const LD_BLOCK = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g;
+const ldBlocks = (html) => [...html.matchAll(LD_BLOCK)].map(([, block]) => JSON.parse(block));
+
 const htmlFiles = (dir = site) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
@@ -90,7 +94,7 @@ describe("Structured data", () => {
     const failures = [];
 
     for (const file of htmlFiles()) {
-      const blocks = read(file).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g);
+      const blocks = read(file).matchAll(LD_BLOCK);
       for (const [, block] of blocks) {
         try {
           JSON.parse(block);
@@ -107,8 +111,131 @@ describe("Structured data", () => {
       const html = read(file);
 
       assert.match(html, /"eventStatus": "https:\/\/schema.org\/EventPostponed"/, file);
-      assert.match(html, /"eventAttendanceMode": "https:\/\/schema.org\/OnlineEventAttendanceMode"/, file);
+      assert.match(html, /"eventAttendanceMode": "https:\/\/schema.org\/MixedEventAttendanceMode"/, file);
     }
+  });
+});
+
+describe("Structured data: conference", () => {
+  let conference;
+
+  before(() => {
+    [conference] = ldBlocks(read("index.html"));
+  });
+
+  test("lists no hidden talks as sub-events", () => {
+    const urls = conference.subEvent.map(({ url }) => url);
+
+    assert.ok(urls.some((url) => url.endsWith("/talks/opening_welcome/")));
+    assert.ok(!urls.some((url) => url.endsWith("/talks/hidden_talk/")));
+  });
+
+  test("runs from the first talk's start to the last talk's end", () => {
+    assert.equal(conference.startDate, "2026-02-20T09:00:00+01:00");
+    assert.equal(conference.endDate, "2026-02-21T10:45:00+01:00");
+  });
+
+  test("URL ends with a slash", () => {
+    assert.equal(conference.url, `https://example.org${BASEURL}/`);
+  });
+
+  test("lies at the venue with its address and at the live page", () => {
+    const [place, virtual] = conference.location;
+
+    assert.equal(place["@type"], "Place");
+    assert.equal(place.name, "Test Venue");
+    assert.equal(place.address.streetAddress, "Main Street 1");
+    assert.equal(place.address.addressCountry, "CH");
+    assert.deepEqual(virtual, { "@type": "VirtualLocation", url: `https://example.org${BASEURL}/live/` });
+  });
+
+  test("offers several tickets, inheriting the common properties", () => {
+    assert.deepEqual(conference.offers, [
+      {
+        "@type": "Offer",
+        name: "Regular",
+        url: "https://tickets.example.org/",
+        availability: "https://schema.org/InStock",
+        validFrom: "2025-12-01T12:00:00+01:00",
+        price: "50.00",
+        priceCurrency: "CHF",
+      },
+      {
+        "@type": "Offer",
+        name: "Member",
+        url: "https://tickets.example.org/",
+        availability: "https://schema.org/LimitedAvailability",
+        validFrom: "2025-12-01T12:00:00+01:00",
+        price: "40.00",
+        priceCurrency: "CHF",
+      },
+    ]);
+  });
+});
+
+describe("Structured data: talks", () => {
+  const talk = (path) => ldBlocks(read(`talks/${path}/index.html`))[0];
+
+  test("lists no hidden speakers and names the performers", () => {
+    assert.deepEqual(
+      talk("talk_with_quotes").performer.map(({ name }) => name),
+      ['Eve "E" <i>Evil</i>'],
+    );
+  });
+
+  test("skips speakers without a file", () => {
+    assert.deepEqual(
+      talk("workshop").performer.map(({ name }) => name),
+      ["Ada Lovelace"],
+    );
+  });
+
+  test("shows the configured image", () => {
+    assert.equal(talk("opening_welcome").image, `https://example.org${BASEURL}/assets/images/icon.png`);
+  });
+
+  test("lies in its room at the venue's address and at the room's stream", () => {
+    const [place, virtual] = talk("opening_welcome").location;
+
+    assert.equal(place.name, "Room A");
+    assert.equal(place.url, `https://example.org${BASEURL}/rooms/room_a/`);
+    assert.equal(place.address.postalCode, "8000");
+    assert.deepEqual(virtual, { "@type": "VirtualLocation", url: "https://stream.example.org/a" });
+  });
+
+  test("without a stream of its room, streams on the live page", () => {
+    const [, virtual] = talk("workshop").location;
+
+    assert.equal(virtual.url, `https://example.org${BASEURL}/live/?room=Room+C`);
+  });
+
+  test("super event URL ends with a slash", () => {
+    assert.equal(talk("opening_welcome").superEvent.url, `https://example.org${BASEURL}/`);
+  });
+
+  test("video is embedded, with thumbnail and upload date", () => {
+    const { video } = talk("opening_welcome");
+
+    assert.equal(video.embedUrl, "https://media.example.org/embed/opening");
+    assert.equal(video.contentUrl, undefined);
+    assert.equal(video.thumbnailUrl, "https://media.example.org/opening.jpg");
+    assert.equal(video.uploadDate, "2026-02-22T00:00:00+01:00");
+  });
+});
+
+describe("Structured data: hidden room", () => {
+  let siteHiddenRoom;
+
+  before(() => {
+    siteHiddenRoom = buildSite("_config.hidden-room.yml");
+  });
+
+  test("talk in a hidden room lies at the venue", () => {
+    const [place] = ldBlocks(readFileSync(join(siteHiddenRoom, "talks/workshop/index.html"), "utf8"))[0].location;
+
+    assert.equal(place.name, "Test Venue");
+    assert.equal(place.url, `https://example.org${BASEURL}/location/`);
+    assert.equal(place.address.addressLocality, "Zurich");
   });
 });
 
